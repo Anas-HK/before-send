@@ -14,7 +14,8 @@
     "check": "tsx scripts/check.ts",
     "seed": "tsx scripts/seed.ts --source data/story --out data/store --force --sha-file data/STORE_SHA",
     "store-sha": "tsx scripts/store-sha.ts",
-    "seed:tiny": "tsx scripts/seed.ts --source data/tiny --out .tmp/tiny-store --force"
+    "seed:tiny": "tsx scripts/seed.ts --source data/tiny --out .tmp/tiny-store --force",
+    "experiment:edges": "tsx scripts/experiment-edges.ts"
   },
   "dependencies": {
     "@relate/relate": "1.5.0",

@@ -89,13 +89,47 @@ export function describeLink(store: Store, linkId: string): LinkInfo {
   const type = r.type as string;
   const ap = r.ap as Record<string, unknown>;
   const bp = r.bp as Record<string, unknown>;
-  const name = (p: Record<string, unknown>) =>
-    (p.text as string | undefined) ?? (p.name as string | undefined) ?? (p.quote as string | undefined) ?? (p.id as string);
+  const al = r.al as string[];
   let label: string;
-  if (type === "NAMES") label = `"${ap.text}" names ${bp.name}`;
-  else if (type === "ABOUT") label = `the commitment "${ap.quote}" is about ${bp.name}`;
-  else if (type === "FROM") label = `"${name(ap)}" comes from message ${bp.id}`;
-  else label = `${name(ap)} ${type} ${name(bp)}`;
+  switch (type) {
+    case "NAMES":
+      label = `"${ap.text}" names ${bp.name}`;
+      break;
+    case "ABOUT":
+      label = `the commitment "${ap.quote}" is about ${bp.name}`;
+      break;
+    case "FROM":
+      label = al.includes("Alias")
+        ? `the name "${ap.text}" first appears in ${bp.id}`
+        : al.includes("PriceApproval")
+          ? `the ${ap.currency} ${String(ap.amount)} approval is quoted from ${bp.id}`
+          : `"${ap.quote}" is quoted from ${bp.id}`;
+      break;
+    case "BY":
+      label = `${ap.id} was written by ${bp.name}`;
+      break;
+    case "PART_OF":
+      label = `${ap.label} is part of "${bp.title}"`;
+      break;
+    case "SENT_IN":
+      label = `"${ap.title}" was sent in ${bp.id}`;
+      break;
+    case "ACCEPTED_IN":
+      label = `"${ap.title}" was accepted by the client in ${bp.id}`;
+      break;
+    case "FOR":
+      label = `the ${ap.currency} ${String(ap.amount)} price approval is for ${bp.name}`;
+      break;
+    case "REQUIRES":
+      label = `"${ap.quote}" holds only if ${bp.label}`;
+      break;
+    case "SATISFIED_BY":
+    case "FAILED_BY":
+      label = `"${ap.label}" is ${type === "SATISFIED_BY" ? "met" : "ruled out"} by ${bp.id}`;
+      break;
+    default:
+      label = `${String(ap.id)} ${type} ${String(bp.id)}`;
+  }
   return { id: linkId, type, label };
 }
 
