@@ -18,7 +18,7 @@
     {
       "id": "COND-Q3",
       "kind": "Condition",
-      "label": "if the client approved Q-3"
+      "label": "if the client approved the SMS quote (Q-3)"
     },
     {
       "id": "D-WA",

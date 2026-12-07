@@ -196,7 +196,7 @@ describe("MCP endpoint", () => {
     const out = toolJson(await c.callTool({ name: "check_quote", arguments: { quoteId: "Q-DEMO" } }));
     expect(out.lines.map((l: any) => l.recommendation)).toEqual(["NO_CHARGE", "CHARGE", "ASK"]);
     expect(out.lines[0].evidence[0]).toMatchObject({ quote: "tweaks to the final design are on us", source: "M-0712" });
-    expect(out.lines[2].question).toBe("Has the client approved Q-3?");
+    expect(out.lines[2].question).toBe("Has the client approved the SMS quote (Q-3)?");
     await c.close();
   });
 

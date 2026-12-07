@@ -50,7 +50,7 @@ verified yet. A CI job runs these three commands word for word on Linux, macOS a
    | --- | --- | --- |
    | 1. Apply the new dashboard design | NO CHARGE | The item has had four names. "new dashboard" (September) leads to the same item as "Design v4" (July), and the July email says "tweaks to the final design are on us". It outranks a later internal note, "quote the new dashboard changes", which the client never saw. |
    | 2. Let staff publish edits to the Google listing | CHARGE | Clause 4 of the agreement the client signed says "Editing the listing is not included." The client then approved USD 250 for it. An unsent draft offering it free is outranked: it promises nothing. |
-   | 3. WhatsApp reminder template tweak | ASK | It was promised free only "if you approve the SMS quote (Q-3)", and Q-3 is still pending. The question: "Has the client approved Q-3?" |
+   | 3. WhatsApp reminder template tweak | ASK | It was promised free only "if you approve the SMS quote (Q-3)", and Q-3 is still pending. The question: "Has the client approved the SMS quote (Q-3)?" |
 
 2. **The evidence.** Click a line. The right side shows the sentence that decides it, highlighted
    inside the original message or clause, what it outranked and why, and a graph of the path from
@@ -158,7 +158,7 @@ copy; the committed files are only ever opened read-only.
 (Commitment) -[FROM]-> (Message M-0712) -[BY]-> (Party "Sam Ortiz", agency)
 (Commitment "Editing the listing is not included.") -[FROM]-> (Clause 4) -[PART_OF]-> (Document)
 (Document) -[ACCEPTED_IN]-> (Message M-0610)        authority comes from this link
-(Commitment) -[REQUIRES]-> (Condition "the client approved Q-3")
+(Commitment) -[REQUIRES]-> (Condition "the client approved the SMS quote (Q-3)")
 (PriceApproval USD 250) -[FOR]-> (Deliverable "Listing panel")
 ```
 
@@ -202,7 +202,7 @@ stable `id` property; the decision rules are in [docs/design.md](docs/design.md)
 | --- | --- |
 | The 88 messages of the fictional project | [data/story/messages.jsonl](data/story/messages.jsonl) |
 | Names, commitments, the agreement, conditions, approvals, the quote | [data/story/facts.json](data/story/facts.json) |
-| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `13ee64f2ddca` in [data/STORE_SHA](data/STORE_SHA) |
+| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `c12e20580f7d` in [data/STORE_SHA](data/STORE_SHA) |
 | The working copy `npm start` uses | `.tmp/demo-*` (created on start, not committed) |
 | Edge-removal and agent-comparison results | [results](results) |
 | The agent runs, sanitized | [eval/runs](eval/runs) |

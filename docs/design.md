@@ -42,7 +42,7 @@ existing:
   sent agency message, not a draft);
 - a price approval counts only if it is quoted from the client's own message;
 - a condition is met or ruled out only by a real message from the side that can settle it, recorded
-  on the condition (`by: client` for "the client approved Q-3"); drafts and internal notes never
+  on the condition (`by: client` for "the client approved the SMS quote (Q-3)"); drafts and internal notes never
   settle anything;
 - a promise whose own words state a condition (`conditionText`, which must be part of the quoted
   sentence) stays conditional even if the link recording the condition is missing.

@@ -38,7 +38,7 @@ export interface SourceRef {
 
 export interface ConditionRef {
   id: string;
-  /** Phrased so "Has <label>?" reads naturally: "the client approved Q-3". */
+  /** Phrased so "Has <label>?" reads naturally: "the client approved the SMS quote (Q-3)". */
   label: string;
   state: "satisfied" | "pending" | "failed";
   linkId: string;

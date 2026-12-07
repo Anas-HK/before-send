@@ -77,3 +77,19 @@ export function whyOutranked(e: Ev): string {
       return "Outranked by stronger evidence.";
   }
 }
+
+/** "Of 19 hours on this quote: 6 were promised free, 10 can be charged, 3 need an answer first." */
+export function stakes(verdicts: Pick<Verdict, "recommendation" | "hours">[]): string {
+  const sum = (rec: Verdict["recommendation"]) =>
+    verdicts.filter((v) => v.recommendation === rec).reduce((total, v) => total + v.hours, 0);
+  const total = verdicts.reduce((t, v) => t + v.hours, 0);
+  const free = sum("NO_CHARGE");
+  const charge = sum("CHARGE");
+  const ask = sum("ASK");
+  const parts = [
+    free > 0 && `${free} ${free === 1 ? "was" : "were"} promised free`,
+    charge > 0 && `${charge} can be charged`,
+    ask > 0 && `${ask} ${ask === 1 ? "needs" : "need"} an answer first`,
+  ].filter(Boolean);
+  return `Of ${total} hours on this quote: ${parts.join(", ")}.`;
+}

@@ -9,11 +9,21 @@ test.beforeEach(async ({ page, request }) => {
   await expect(page.getByTestId("verdict-1")).toBeVisible();
 });
 
+test("the quote says what is at stake before it is sent", async ({ page }) => {
+  await expect(page.getByTestId("stakes")).toHaveText(
+    "Of 19 hours on this quote: 6 were promised free, 10 can be charged, 3 need an answer first.",
+  );
+  await page.getByTestId("remove-NAMES-new-dashboard").click();
+  await expect(page.getByTestId("stakes")).toHaveText(
+    "Of 19 hours on this quote: 10 can be charged, 9 need an answer first.",
+  );
+});
+
 test("the quote shows the three verdicts", async ({ page }) => {
   await expect(page.getByTestId("verdict-1")).toHaveText("NO CHARGE");
   await expect(page.getByTestId("verdict-2")).toHaveText("CHARGE");
   await expect(page.getByTestId("verdict-3")).toHaveText("ASK");
-  await expect(page.getByTestId("line-3")).toContainText("Has the client approved Q-3?");
+  await expect(page.getByTestId("line-3")).toContainText("Has the client approved the SMS quote (Q-3)?");
 });
 
 test("the evidence pane shows the exact sentence that decides line 1, highlighted", async ({ page }) => {

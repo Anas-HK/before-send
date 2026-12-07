@@ -26,7 +26,7 @@ test("stepping back to 14 Aug shows the answers as they stood then, and why", as
   await expect(page.getByTestId("line-1")).toContainText('Is "new dashboard" the same item as Clinic dashboard?');
   await expect(page.getByTestId("verdict-2")).toHaveText("ASK");
   await expect(page.getByTestId("verdict-3")).toHaveText("ASK");
-  await expect(page.getByTestId("line-3")).toContainText("Has the client approved Q-3?");
+  await expect(page.getByTestId("line-3")).toContainText("Has the client approved the SMS quote (Q-3)?");
 });
 
 test("the moment the dashboard got its new name, line 1 becomes NO CHARGE", async ({ page }) => {

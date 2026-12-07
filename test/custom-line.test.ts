@@ -30,7 +30,7 @@ describe("a line of your own", () => {
   it("the WhatsApp template under its short name is still conditional on Q-3: ASK", () => {
     const v = check("WhatsApp template wording", "design_tweak");
     expect(v.recommendation).toBe("ASK");
-    expect(v.question).toBe("Has the client approved Q-3?");
+    expect(v.question).toBe("Has the client approved the SMS quote (Q-3)?");
   });
 
   it("a new dashboard feature only an internal note mentions: ASK, never CHARGE", () => {

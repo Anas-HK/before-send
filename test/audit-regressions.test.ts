@@ -98,7 +98,7 @@ describe("audit regression 3: an agency note cannot satisfy the client's Q-3 app
     expect(validateStory(src.messages, src.facts).some((p) => p.includes("COND-Q3"))).toBe(true);
     const v = verdicts(src)[2]!;
     expect(v.recommendation).toBe("ASK");
-    expect(v.question).toBe("Has the client approved Q-3?");
+    expect(v.question).toBe("Has the client approved the SMS quote (Q-3)?");
   });
 
   it("control: the client's own approval does settle it, so line 3 becomes NO CHARGE", () => {

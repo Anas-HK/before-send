@@ -163,7 +163,7 @@
   "conditions": [
     {
       "id": "COND-Q3",
-      "label": "the client approved Q-3",
+      "label": "the client approved the SMS quote (Q-3)",
       "by": "client"
     }
   ],

@@ -81,7 +81,7 @@ jobs:
           cat out.txt
           grep -q "NO CHARGE  (FOUND" out.txt
           grep -q "CHARGE  (FOUND, NEW_WORK_AFFIRMED)" out.txt
-          grep -q "Question: Has the client approved Q-3?" out.txt
+          grep -q "Question: Has the client approved the SMS quote (Q-3)?" out.txt
           npm --prefix before-send run --silent check -- Q-DEMO --line 1 --without NAMES-new-dashboard > whatif.txt
           cat whatif.txt
           grep -q "Without the link:  ASK" whatif.txt

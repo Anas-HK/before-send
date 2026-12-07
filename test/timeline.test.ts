@@ -76,7 +76,7 @@ describe("quote timeline", () => {
     const promise = t.events.find((e) => e.at.startsWith("2026-08-14"))!;
     const c = promise.changes.find((x) => x.n === 3)!;
     expect(c).toMatchObject({ from: "ASK", to: "ASK" });
-    expect(promise.verdicts[2]!.question).toBe("Has the client approved Q-3?");
+    expect(promise.verdicts[2]!.question).toBe("Has the client approved the SMS quote (Q-3)?");
   });
 
   it("drops facts that touch no line of this quote (the SMS reminders name)", () => {

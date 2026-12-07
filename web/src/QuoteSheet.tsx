@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { QuoteCheck, Verdict, WhatIf } from "./api.ts";
-import { SAY, date, kind, reason, stampClass } from "./words.ts";
+import { SAY, date, kind, reason, stakes, stampClass } from "./words.ts";
 
 interface Props {
   check: QuoteCheck;
@@ -27,6 +27,9 @@ export function QuoteSheet({ check, selected, onSelect, whatIf, children }: Prop
           {check.asOf === check.quoteAt
             ? `Checked as of ${date(check.asOf)}, with everything said up to that day.`
             : `Checked as of ${date(check.asOf)}, with only what had been said by then.`}
+        </p>
+        <p className="sheet__stakes" data-testid="stakes">
+          {stakes(check.verdicts.map((v, i) => whatIf?.without.verdicts[i] ?? v))}
         </p>
       </header>
       <ol className="lines">

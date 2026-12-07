@@ -39,7 +39,7 @@ test("a what-if removes a link, re-checks, and Restore brings the answer back", 
 test("the timeline replays the project in the tab", async ({ page }) => {
   await page.getByTestId("moment-2026-08-14").click();
   await expect(page.getByTestId("verdict-1")).toHaveText("ASK");
-  await expect(page.getByTestId("line-3")).toContainText("Has the client approved Q-3?");
+  await expect(page.getByTestId("line-3")).toContainText("Has the client approved the SMS quote (Q-3)?");
   await page.getByTestId("as-of-quote-date").click();
   await expect(page.getByTestId("verdict-1")).toHaveText("NO CHARGE");
   await expect(page.getByTestId("verdict-2")).toHaveText("CHARGE");

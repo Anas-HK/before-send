@@ -53,7 +53,7 @@ describe("Q-DEMO on the committed store", () => {
     const [v] = checkQuote(ro, "Q-DEMO", { line: 3 }).verdicts;
     expect(v!.recommendation).toBe("ASK");
     expect(v!.committed.verdict).toBe("CONDITIONAL");
-    expect(v!.question).toBe("Has the client approved Q-3?");
+    expect(v!.question).toBe("Has the client approved the SMS quote (Q-3)?");
   });
 
   it("every line lists the links its answer depends on", () => {

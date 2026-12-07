@@ -137,6 +137,11 @@ body {
   color: var(--ink-soft);
   font-size: 0.9rem;
 }
+.sheet__stakes {
+  margin: 8px 0 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
 
 .lines {
   list-style: none;
