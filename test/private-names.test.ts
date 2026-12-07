@@ -47,7 +47,9 @@ describe("private-names scanner", () => {
   });
 
   it("passes when nothing matches, and never prints the matched text", () => {
-    expect(scan(["zz-no-such-name-zz"], ["--history"]).status).toBe(0);
+    // Built at run time, so this string never appears in any committed file.
+    const absent = ["zz", "absent", String(process.pid), String(Date.now())].join("-");
+    expect(scan([absent], ["--history"]).status).toBe(0);
     const r = scan(["Clinic dashboard"], []);
     expect(r.out).not.toContain("Clinic dashboard");
   });
