@@ -56,10 +56,12 @@ MCP endpoint: http://127.0.0.1:8787/mcp   (Ctrl+C to stop)
 The checker, the page, the what-if and the offline scoring of the agent comparison all run without
 credentials.
 
-**Platforms.** Verified from a fresh clone on Windows 11 x64 (Node.js 24) and Ubuntu 24.04 x64
-(Node.js 22). On Linux, the pinned Relate 1.5.0 x64 library needs glibc 2.39 or newer: Ubuntu 24.04
-and later work, while Ubuntu 22.04 and Debian 12 install but cannot start. macOS has not been
-verified yet. A CI job runs these three commands word for word on Linux, macOS and Windows.
+**Platforms.** The CI judge job runs these three commands word for word from a fresh clone on
+GitHub's macOS 26 (arm64), Ubuntu 26.04 and Windows Server 2025 runners with Node.js 22, and checks
+the server and the checker's answers. They were also run by hand from a fresh clone on Windows 11 x64
+(Node.js 24) and Ubuntu 24.04 x64 (Node.js 22). On Linux, the pinned Relate 1.5.0 x64 library needs
+glibc 2.39 or newer: Ubuntu 24.04 and later work, while Ubuntu 22.04 and Debian 12 install but cannot
+start.
 
 ## What to look at (three minutes)
 
