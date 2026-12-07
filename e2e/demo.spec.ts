@@ -1,0 +1,54 @@
+// The core page scenarios: the three verdicts, the evidence behind a verdict,
+// the what-if on line 1, and reset.
+import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page, request }) => {
+  await request.post("/api/reset");
+  await page.goto("/");
+  await expect(page.getByTestId("verdict-1")).toBeVisible();
+});
+
+test("the quote shows the three verdicts", async ({ page }) => {
+  await expect(page.getByTestId("verdict-1")).toHaveText("NO CHARGE");
+  await expect(page.getByTestId("verdict-2")).toHaveText("CHARGE");
+  await expect(page.getByTestId("verdict-3")).toHaveText("ASK");
+  await expect(page.getByTestId("line-3")).toContainText("Has the client approved Q-3?");
+});
+
+test("the evidence pane shows the exact sentence that decides line 1, highlighted", async ({ page }) => {
+  const evidence = page.getByTestId("evidence");
+  await expect(evidence.locator("mark").first()).toHaveText("tweaks to the final design are on us");
+  await expect(evidence).toContainText("M-0712");
+  await expect(evidence).toContainText("Internal notes never decide a line");
+  await expect(page.getByTestId("evidence-graph").locator("canvas").first()).toBeVisible();
+});
+
+test("line 2 shows the accepted clause and the price approval", async ({ page }) => {
+  await page.getByTestId("line-2").click();
+  const evidence = page.getByTestId("evidence");
+  await expect(evidence.locator("mark").first()).toHaveText("Editing the listing is not included.");
+  await expect(evidence).toContainText("Approved, go ahead with the listing editing for USD 250.");
+  await expect(evidence).toContainText("This draft was never sent, so it promises nothing.");
+});
+
+test("removing the 'new dashboard' name link turns line 1 into ASK, and Restore brings it back", async ({ page }) => {
+  await page.getByTestId("remove-NAMES-new-dashboard").click();
+  const result = page.getByTestId("what-if-result");
+  await expect(result).toContainText("Without that link this line is ASK");
+  await expect(result).toContainText('"new dashboard" no longer leads to Clinic dashboard');
+  await expect(page.getByTestId("verdict-1")).toContainText("ASK");
+  await expect(page.getByTestId("line-1")).toContainText('Is "new dashboard" the same item as Clinic dashboard?');
+  // The other lines are re-checked too and do not change.
+  await expect(page.getByTestId("verdict-2")).toHaveText("CHARGE");
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByTestId("verdict-1")).toHaveText("NO CHARGE");
+});
+
+test("Reset demo returns the page to the starting answers", async ({ page }) => {
+  await page.getByTestId("line-2").click();
+  await page.getByTestId("remove-ACCEPTED-SA-1").click();
+  await expect(page.getByTestId("verdict-2")).toContainText("ASK");
+  await page.getByTestId("reset").click();
+  await expect(page.getByTestId("verdict-2")).toHaveText("CHARGE");
+  await expect(page.getByTestId("verdict-1")).toHaveText("NO CHARGE");
+});

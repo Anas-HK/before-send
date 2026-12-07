@@ -134,6 +134,24 @@ export type AuthorisedKind =
   | "PRICE_APPROVAL_PENDING"
   | "OWNER_RULING_NEEDED";
 
+export interface EvidenceNode {
+  id: string;
+  kind: string;
+  label: string;
+}
+
+export interface EvidenceLink {
+  id: string;
+  type: string;
+  from: string;
+  to: string;
+}
+
+export interface EvidenceGraph {
+  nodes: EvidenceNode[];
+  links: EvidenceLink[];
+}
+
 export interface DecisiveLink {
   id: string;
   type: string;
@@ -145,6 +163,7 @@ export interface Verdict {
   n: number;
   text: string;
   changeKind: ChangeKind;
+  hours: number;
   status: "FOUND" | "CONFLICT" | "UNRESOLVED";
   recommendation: "CHARGE" | "NO_CHARGE" | "ASK";
   resolution: Resolution;

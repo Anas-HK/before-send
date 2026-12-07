@@ -43,6 +43,7 @@ export function decide(b: EvidenceBundle): Verdict {
     n: line.n,
     text: line.text,
     changeKind: line.changeKind,
+    hours: line.hours,
     resolution,
   };
 

@@ -1,0 +1,71 @@
+import type { QuoteCheck, Verdict, WhatIf } from "./api.ts";
+import { SAY, date, kind, reason, stampClass } from "./words.ts";
+
+interface Props {
+  check: QuoteCheck;
+  selected: number;
+  onSelect: (line: number) => void;
+  whatIf: WhatIf | null;
+}
+
+function Stamp({ rec, extra = "" }: { rec: Verdict["recommendation"]; extra?: string }) {
+  return <span className={`${stampClass(rec)} ${extra}`}>{SAY[rec]}</span>;
+}
+
+export function QuoteSheet({ check, selected, onSelect, whatIf }: Props) {
+  return (
+    <section className="sheet" aria-label={`Draft quote ${check.quoteId}`}>
+      <header className="sheet__head">
+        <p className="sheet__kicker">Draft quote {check.quoteId}, not sent yet</p>
+        <h1 className="sheet__title">{check.title}</h1>
+        <p className="sheet__meta">Dated {date(check.quoteAt)}. Checked against everything said up to that day.</p>
+      </header>
+      <ol className="lines">
+        {check.verdicts.map((v, i) => {
+          const without = whatIf?.without.verdicts[i];
+          const changed = without && without.recommendation !== v.recommendation;
+          const shown = without ?? v;
+          return (
+            <li key={v.lineId} className={`line ${selected === v.n ? "line--selected" : ""}`}>
+              <button
+                type="button"
+                className="line__button"
+                aria-pressed={selected === v.n}
+                onClick={() => onSelect(v.n)}
+                data-testid={`line-${v.n}`}
+              >
+                <span className="line__n" aria-hidden="true">
+                  {v.n}
+                </span>
+                <span className="line__body">
+                  <span className="line__text">{v.text}</span>
+                  <span className="line__meta">
+                    {kind(v.changeKind)}, {v.hours} hours
+                  </span>
+                  {shown.recommendation === "ASK" ? (
+                    <span className="sticky">{shown.question}</span>
+                  ) : (
+                    <span className="line__reason">{reason(shown)}</span>
+                  )}
+                </span>
+                <span className="line__marks" data-testid={`verdict-${v.n}`}>
+                  {changed ? (
+                    <>
+                      <span className="visually-hidden">
+                        With every link {SAY[v.recommendation]}; without the removed link
+                      </span>
+                      <Stamp rec={v.recommendation} extra="stamp--void" />
+                      <Stamp rec={without.recommendation} extra="stamp--pressed" />
+                    </>
+                  ) : (
+                    <Stamp rec={shown.recommendation} />
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

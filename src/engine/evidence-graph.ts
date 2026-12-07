@@ -6,23 +6,8 @@ import type { Store } from "../graph/db.ts";
 import { CypherDateTime } from "@relate/relate";
 import { day, iso } from "../graph/time.ts";
 
-export interface EvidenceNode {
-  id: string;
-  kind: string;
-  label: string;
-}
-
-export interface EvidenceLink {
-  id: string;
-  type: string;
-  from: string;
-  to: string;
-}
-
-export interface EvidenceGraph {
-  nodes: EvidenceNode[];
-  links: EvidenceLink[];
-}
+import type { EvidenceGraph, EvidenceLink, EvidenceNode } from "./types.ts";
+export type { EvidenceGraph, EvidenceLink, EvidenceNode };
 
 const NEIGHBOURHOOD: readonly string[] = [
   `MATCH (a:Alias)-[l:NAMES]->(d:Deliverable {id: $d}) RETURN a, l, d AS b`,
@@ -44,6 +29,15 @@ const NEIGHBOURHOOD: readonly string[] = [
 
 type Entity = { labels: string[]; properties: Record<string, unknown> };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-07-12" -> "12 Jul" */
+function shortDay(isoDay: string): string {
+  if (!isoDay) return "";
+  const [, m, d] = isoDay.split("-").map(Number) as [number, number, number];
+  return `${d} ${MONTHS[m - 1]}`;
+}
+
 function nodeOf(e: Entity): EvidenceNode {
   const p = e.properties;
   const kind = e.labels[0] ?? "Node";
@@ -61,9 +55,16 @@ function nodeOf(e: Entity): EvidenceNode {
     case "Commitment":
       label = `"${p.quote as string}"`;
       break;
-    case "Message":
-      label = `${id}, ${p.status as string}, ${date}`;
+    case "Message": {
+      const status: Record<string, string> = {
+        SENT: "sent",
+        CLIENT: "from the client",
+        DRAFT: "draft, never sent",
+        INTERNAL: "internal note",
+      };
+      label = `${id}, ${status[p.status as string] ?? String(p.status)}, ${shortDay(date)}`;
       break;
+    }
     case "Clause":
       label = p.label as string;
       break;
