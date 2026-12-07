@@ -1,6 +1,6 @@
 {
   "quoteId": "Q-DEMO",
-  "storeSha": "74ba862028ac34ea3484b246aa6c36d83cab68f33a3171f1bf9360e557b91137",
+  "storeSha": "13ee64f2ddcab39f01d0afaa4f99bd95860ad0215841e1352f6e62358c6fbd94",
   "engineVersion": "0.1.0",
   "rows": [
     {
@@ -364,13 +364,13 @@
       "lineText": "WhatsApp reminder template tweak",
       "linkId": "ABOUT-C-WA-FREE",
       "linkType": "ABOUT",
-      "link": "the commitment \"we'll do the WhatsApp template tweak free\" is about WhatsApp reminder template",
+      "link": "the commitment \"If you approve the SMS quote (Q-3) we'll do the WhatsApp template tweak free.\" is about WhatsApp reminder template",
       "before": "ASK",
       "after": "ASK",
       "change": "new question",
       "questionBefore": "Has the client approved Q-3?",
       "questionAfter": "Nothing the agency sent or the client accepted covers \"WhatsApp reminder template tweak\". Charge it, include it, or ask the client?",
-      "why": "Removing this link (the commitment \"we'll do the WhatsApp template tweak free\" is about WhatsApp reminder template) does not change the answer: still ASK."
+      "why": "Removing this link (the commitment \"If you approve the SMS quote (Q-3) we'll do the WhatsApp template tweak free.\" is about WhatsApp reminder template) does not change the answer: still ASK. The question changes: Nothing the agency sent or the client accepted covers \"WhatsApp reminder template tweak\". Charge it, include it, or ask the client?"
     },
     {
       "line": 3,
@@ -383,7 +383,7 @@
       "change": "new question",
       "questionBefore": "Has the client approved Q-3?",
       "questionAfter": "Nothing the agency sent or the client accepted covers \"WhatsApp reminder template tweak\". Charge it, include it, or ask the client?",
-      "why": "Removing this link (M-0814 was written by Sam Ortiz) does not change the answer: still ASK."
+      "why": "Removing this link (M-0814 was written by Sam Ortiz) does not change the answer: still ASK. The question changes: Nothing the agency sent or the client accepted covers \"WhatsApp reminder template tweak\". Charge it, include it, or ask the client?"
     },
     {
       "line": 3,
@@ -416,13 +416,13 @@
       "lineText": "WhatsApp reminder template tweak",
       "linkId": "FROM-C-WA-FREE",
       "linkType": "FROM",
-      "link": "\"we'll do the WhatsApp template tweak free\" is quoted from M-0814",
+      "link": "\"If you approve the SMS quote (Q-3) we'll do the WhatsApp template tweak free.\" is quoted from M-0814",
       "before": "ASK",
       "after": "ASK",
       "change": "new question",
       "questionBefore": "Has the client approved Q-3?",
       "questionAfter": "Nothing the agency sent or the client accepted covers \"WhatsApp reminder template tweak\". Charge it, include it, or ask the client?",
-      "why": "Removing this link (\"we'll do the WhatsApp template tweak free\" is quoted from M-0814) does not change the answer: still ASK."
+      "why": "Removing this link (\"If you approve the SMS quote (Q-3) we'll do the WhatsApp template tweak free.\" is quoted from M-0814) does not change the answer: still ASK. The question changes: Nothing the agency sent or the client accepted covers \"WhatsApp reminder template tweak\". Charge it, include it, or ask the client?"
     },
     {
       "line": 3,
@@ -455,12 +455,13 @@
       "lineText": "WhatsApp reminder template tweak",
       "linkId": "REQUIRES-C-WA-FREE-COND-Q3",
       "linkType": "REQUIRES",
-      "link": "\"we'll do the WhatsApp template tweak free\" holds only if the client approved Q-3",
+      "link": "\"If you approve the SMS quote (Q-3) we'll do the WhatsApp template tweak free.\" holds only if the client approved Q-3",
       "before": "ASK",
-      "after": "NO_CHARGE",
-      "change": "to NO_CHARGE",
+      "after": "ASK",
+      "change": "new question",
       "questionBefore": "Has the client approved Q-3?",
-      "why": "ASK becomes NO CHARGE. Without this link, the 2026-08-14 message \"we'll do the WhatsApp template tweak free\" no longer depends on whether the client approved Q-3, so it binds as an unconditional promise. The answer is now NO CHARGE."
+      "questionAfter": "The promise says \"If you approve the SMS quote (Q-3)\", but nothing in the history records whether that has happened. Has it?",
+      "why": "Removing this link does not change the answer: still ASK. Nothing records any more whether the condition is met, but the promise's own words still state it (\"If you approve the SMS quote (Q-3)\"), so the checker will not treat the work as free. The checker now asks: The promise says \"If you approve the SMS quote (Q-3)\", but nothing in the history records whether that has happened. Has it?"
     }
   ],
   "summary": [
@@ -485,11 +486,11 @@
     {
       "line": 3,
       "links": 8,
-      "changed": 1,
+      "changed": 0,
       "toAsk": 0,
-      "toNoCharge": 1,
+      "toNoCharge": 0,
       "toCharge": 0,
-      "newQuestion": 3
+      "newQuestion": 4
     }
   ],
   "chargeAfterRemovalAlwaysAuthorised": true

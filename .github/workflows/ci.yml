@@ -46,7 +46,7 @@ jobs:
   # The README's three commands, word for word, from a fresh clone of the
   # public repository on each operating system.
   judge:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +63,8 @@ jobs:
         run: |
           mkdir judge && cd judge
           git clone https://github.com/${{ github.repository }}.git
+          # Certify the commit under test: the clone must be exactly it.
+          test "$(git -C before-send rev-parse HEAD)" = "${{ github.sha }}" || { echo "The clone is $(git -C before-send rev-parse HEAD), not the commit under test ${{ github.sha }}"; exit 1; }
           npm --prefix before-send ci
           (npm --prefix before-send start > start.log 2>&1 &)
           for i in $(seq 1 90); do curl -sf http://127.0.0.1:8787/api/health && break; sleep 1; done

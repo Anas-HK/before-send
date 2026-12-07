@@ -35,7 +35,12 @@ MCP endpoint: http://127.0.0.1:8787/mcp   (Ctrl+C to stop)
 ```
 
 The checker, the page, the what-if and the offline scoring of the agent comparison all run without
-credentials. These three commands run word for word in CI on Linux, macOS and Windows.
+credentials.
+
+**Platforms.** Verified from a fresh clone on Windows 11 x64 (Node.js 24) and Ubuntu 24.04 x64
+(Node.js 22). On Linux, the pinned Relate 1.5.0 x64 library needs glibc 2.39 or newer: Ubuntu 24.04
+and later work, while Ubuntu 22.04 and Debian 12 install but cannot start. macOS has not been
+verified yet. A CI job runs these three commands word for word on Linux, macOS and Windows.
 
 ## What to look at (two minutes)
 
@@ -92,13 +97,16 @@ records what happened. Same facts, same rules, no model: only the graph changes.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 14 | 4 | 4 | 0 | 0 | 0 |
 | 2 | 17 | 11 | 11 | 0 | 0 | 0 |
-| 3 | 8 | 1 | 0 | 1 | 0 | 3 |
+| 3 | 8 | 0 | 0 | 0 | 0 | 4 |
 <!-- /results:edge-removal -->
 
-No removal ever produced a charge. Line 2's CHARGE stands on four separate facts, and losing any one
-of them (the name, the clause, the client's acceptance, the price approval) turns it into a
-question. The one change to NO CHARGE is the condition link on line 3: without "only if Q-3 is
-approved", the July promise binds unconditionally. Every row, with its reason, is in
+On this store, losing any one link never produced a new confident answer: every change was to ASK.
+Line 2's CHARGE stands on four separate facts, and losing any one of them (the name, the clause,
+the client's acceptance, the price approval) turns it into a question. Line 3 keeps its answer
+whatever is removed: the 14 August email says "If you approve the SMS quote (Q-3)", so even
+without the link that records that condition, the checker will not treat the work as free; only
+its question changes. (That is measured on this demo store, not a general law: removing
+conflicting evidence elsewhere could legitimately settle a line.) Every row, with its reason, is in
 [results/edge-removal.md](results/edge-removal.md).
 
 ## Agent comparison
@@ -131,7 +139,9 @@ checker adds is what the agent's answer does not have: the same answer every tim
 graph, the exact path behind it, and the what-if above, which shows what each answer depends on.
 Six runs are too few to claim the time difference. The raw transcripts stay private; the
 sanitized answers and usage figures are in [eval/runs](eval/runs), and `npm run eval:score`
-reproduces the table offline.
+reproduces the table offline. The runs were made on 7 December against an earlier version of the
+store; later fixes (stricter checks on who approved, signed or settled a condition, and line 3's
+full conditional sentence) change none of the three answers.
 
 ## How it uses Relate
 
@@ -192,7 +202,7 @@ stable `id` property; the decision rules are in [docs/design.md](docs/design.md)
 | --- | --- |
 | The 88 messages of the fictional project | [data/story/messages.jsonl](data/story/messages.jsonl) |
 | Names, commitments, the agreement, conditions, approvals, the quote | [data/story/facts.json](data/story/facts.json) |
-| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `74ba862028ac` in [data/STORE_SHA](data/STORE_SHA) |
+| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `13ee64f2ddca` in [data/STORE_SHA](data/STORE_SHA) |
 | The working copy `npm start` uses | `.tmp/demo-*` (created on start, not committed) |
 | Edge-removal and agent-comparison results | [results](results) |
 | The agent runs, sanitized | [eval/runs](eval/runs) |
@@ -234,7 +244,7 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 | [tsx](https://tsx.is/) | running TypeScript | MIT |
 | [React](https://react.dev/), [Vite](https://vite.dev/) | the page | MIT |
 | [Cytoscape.js](https://js.cytoscape.org/) | the evidence graph | MIT |
-| [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), [Source Serif 4](https://github.com/adobe-fonts/source-serif) | type, bundled through Fontsource | OFL-1.1 |
+| [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), [Source Serif 4](https://github.com/adobe-fonts/source-serif) | type, bundled through Fontsource | OFL-1.1, licence texts shipped in [web/dist/licenses](web/dist/licenses) |
 | [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/), [TypeScript](https://www.typescriptlang.org/) | tests and type checking | MIT, Apache-2.0, Apache-2.0 |
 
 ## Troubleshooting

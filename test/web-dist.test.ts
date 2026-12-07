@@ -11,6 +11,11 @@ describe("committed page build", () => {
   it("exists", () => {
     expect(existsSync(dist("index.html"))).toBe(true);
   });
+  it("ships the font licences with the font files", () => {
+    for (const f of ["Atkinson-Hyperlegible-OFL.txt", "Source-Serif-4-OFL.txt"]) {
+      expect(readFileSync(dist(`licenses/${f}`), "utf8")).toContain("SIL OPEN FONT LICENSE");
+    }
+  });
   it("was built from the current sources (run npm run build:web if this fails)", () => {
     expect(readFileSync(dist("source-hash.txt"), "utf8").trim()).toBe(webSourceHash());
   });

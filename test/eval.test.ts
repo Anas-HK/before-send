@@ -24,6 +24,10 @@ describe("agent comparison", () => {
       expect(rs.every((r) => r.valid)).toBe(true);
     }
     expect(runs.filter((r) => r.arm === "C").every((r) => r.successfulCheckerCalls > 0)).toBe(true);
+    // Each checker-arm run checked the whole quote in one successful call, and
+    // every run answered each of the three lines exactly once.
+    expect(runs.filter((r) => r.arm === "C").every((r) => r.wholeQuoteChecks >= 1)).toBe(true);
+    expect(runs.every((r) => r.oneAnswerPerLine)).toBe(true);
     expect(runs.filter((r) => r.arm === "A").every((r) => r.successfulCheckerCalls === 0)).toBe(true);
   });
 

@@ -8,7 +8,7 @@ const story = fileURLToPath(new URL("../data/story", import.meta.url));
 describe("the story data", () => {
   it("passes every consistency check", () => {
     const { messages, facts } = readSource(story);
-    expect(validateStory(messages, facts)).toEqual([]);
+    expect(validateStory(messages, facts, { messageCount: [80, 120] })).toEqual([]);
   });
 
   it("the validator catches a name used before it came into use", () => {

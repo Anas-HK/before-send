@@ -42,6 +42,8 @@ export interface ConditionRef {
   label: string;
   state: "satisfied" | "pending" | "failed";
   linkId: string;
+  /** The promise states a condition that no REQUIRES link records; label holds its words. */
+  unlinked?: boolean;
 }
 
 export interface Ev {
@@ -60,6 +62,8 @@ export interface Ev {
   supersededBy?: string;
   /** Capabilities an exclusion or limit forbids, e.g. ["write_external"]. */
   forbids?: string[];
+  /** The words of the promise that state its condition, if it has one. */
+  conditionText?: string;
 }
 
 export interface Candidate {

@@ -7,12 +7,18 @@ import type { FactsIn, MessageIn } from "./seed.ts";
 
 const META_WORDS = /\b(fixture|demo|tests?|beat|synthetic|lorem|ipsum|placeholder|todo)\b/i;
 
-export function validateStory(messages: MessageIn[], facts: FactsIn): string[] {
+/** messageCount: the size the demo story must have (checked for data/story only). */
+export function validateStory(
+  messages: MessageIn[],
+  facts: FactsIn,
+  opts: { messageCount?: [number, number] } = {},
+): string[] {
   const problems: string[] = [];
   const parties = new Map(facts.parties.map((p) => [p.id, p]));
 
-  if (messages.length < 80 || messages.length > 120) {
-    problems.push(`The story has ${messages.length} messages; it must have 80-120.`);
+  const [min, max] = opts.messageCount ?? [0, Infinity];
+  if (messages.length < min || messages.length > max) {
+    problems.push(`The story has ${messages.length} messages; it must have ${min}-${max}.`);
   }
 
   const ids = new Set<string>();
@@ -58,6 +64,41 @@ export function validateStory(messages: MessageIn[], facts: FactsIn): string[] {
   for (const c of facts.commitments.filter((k) => k.sourceClause)) {
     const hits = messages.filter((m) => m.text.includes(c.quote)).map((m) => m.id);
     if (hits.length) problems.push(`The clause quote of ${c.id} also appears in messages [${hits.join(", ")}]`);
+  }
+
+  // Facts that confer authority must come from the party that can give it.
+  const party = (id: string) => parties.get(byId.get(id)?.from ?? "");
+  const isClientMessage = (id: string) => byId.get(id)?.status === "CLIENT" && party(id)?.side === "client";
+  const isAgencySent = (id: string) => byId.get(id)?.status === "SENT" && party(id)?.side === "agency";
+  for (const a of facts.approvals ?? []) {
+    if (!isClientMessage(a.source)) {
+      problems.push(`Price approval ${a.id} must come from the client's own message; ${a.source} does not`);
+    }
+  }
+  for (const d of facts.documents ?? []) {
+    if (!isAgencySent(d.sentIn)) problems.push(`Agreement ${d.id} must be sent in a SENT agency message; ${d.sentIn} is not`);
+    if (d.acceptedIn && !isClientMessage(d.acceptedIn)) {
+      problems.push(`Agreement ${d.id} must be accepted in the client's own message; ${d.acceptedIn} is not`);
+    }
+    if (d.acceptedIn && (byId.get(d.acceptedIn)?.at ?? "") < (byId.get(d.sentIn)?.at ?? "")) {
+      problems.push(`Agreement ${d.id} is accepted before it was sent`);
+    }
+  }
+  for (const c of facts.conditions ?? []) {
+    if (c.by !== "client" && c.by !== "agency") problems.push(`Condition ${c.id} must say who can settle it (by: client or agency)`);
+    for (const settledIn of [c.satisfiedBy, c.failedBy]) {
+      if (!settledIn) continue;
+      const ok = c.by === "client" ? isClientMessage(settledIn) : isAgencySent(settledIn);
+      if (!ok) problems.push(`Condition ${c.id} can only be settled by a real message from the ${c.by}; ${settledIn} is not`);
+    }
+  }
+  for (const k of facts.commitments) {
+    if (k.conditions.length && !k.conditionText) {
+      problems.push(`Commitment ${k.id} has a condition but no conditionText (the words that state it)`);
+    }
+    if (k.conditionText && !k.quote.includes(k.conditionText)) {
+      problems.push(`Commitment ${k.id}: its quote must include the words that state its condition`);
+    }
   }
 
   // A name is never used before the date it came into use.

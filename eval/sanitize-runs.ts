@@ -31,11 +31,23 @@ for (const file of readdirSync(RAW).filter((f) => /^[AC]-\d+\.jsonl$/.test(f)).s
   const toolResults = events
     .filter((e) => e.type === "user")
     .flatMap((e) => (Array.isArray(e.message?.content) ? e.message.content : []).filter((c: Event) => c.type === "tool_result"));
-  const failedIds = new Set(toolResults.filter((r: Event) => r.is_error).map((r: Event) => r.tool_use_id));
+  // A call succeeded only if a matching tool result came back without an error.
+  const okIds = new Set(toolResults.filter((r: Event) => r.is_error !== true).map((r: Event) => r.tool_use_id));
   const toolCalls: Record<string, number> = {};
   for (const t of toolUses) toolCalls[t.name] = (toolCalls[t.name] ?? 0) + 1;
   const checkerCalls = toolUses.filter((t: Event) => String(t.name).startsWith("mcp__before-send__"));
-  const checkerOk = checkerCalls.filter((t: Event) => !failedIds.has(t.id)).length;
+  const checkerOk = checkerCalls.filter((t: Event) => okIds.has(t.id)).length;
+  // The whole demo quote checked in one successful call (no single-line filter).
+  const wholeQuoteChecks = checkerCalls.filter(
+    (t: Event) =>
+      t.name === "mcp__before-send__check_quote" &&
+      okIds.has(t.id) &&
+      t.input?.quoteId === "Q-DEMO" &&
+      t.input?.line === undefined,
+  ).length;
+  // Exactly one answer for each of the three demo lines.
+  const lines = ((result.structured_output?.lines ?? []) as Event[]).map((l) => l.line).sort();
+  const oneAnswerPerLine = JSON.stringify(lines) === JSON.stringify([1, 2, 3]);
 
   const sanitized = {
     arm,
@@ -47,7 +59,13 @@ for (const file of readdirSync(RAW).filter((f) => /^[AC]-\d+\.jsonl$/.test(f)).s
     toolsOffered: (init.tools ?? []).filter((t: string) => t !== "StructuredOutput"),
     toolCalls,
     successfulCheckerCalls: checkerOk,
-    valid: result.subtype === "success" && Boolean(result.structured_output) && (arm !== "C" || checkerOk > 0),
+    wholeQuoteChecks,
+    oneAnswerPerLine,
+    valid:
+      result.subtype === "success" &&
+      Boolean(result.structured_output) &&
+      oneAnswerPerLine &&
+      (arm !== "C" || wholeQuoteChecks > 0),
     turns: result.num_turns ?? null,
     durationMs: result.duration_ms ?? null,
     usage: {

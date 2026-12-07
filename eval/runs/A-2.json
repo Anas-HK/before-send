@@ -16,6 +16,8 @@
     "StructuredOutput": 1
   },
   "successfulCheckerCalls": 0,
+  "wholeQuoteChecks": 0,
+  "oneAnswerPerLine": true,
   "valid": true,
   "turns": 11,
   "durationMs": 23045,

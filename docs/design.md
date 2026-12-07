@@ -34,7 +34,23 @@ authority comes from the graph at check time, highest first:
 4. agency draft that was never sent;
 5. internal agency note.
 
-Only the first two bind. Before ranking, evidence is filtered in this order: dated after the quote;
+Only the first two bind. A link that confers authority is checked at its far end, not trusted for
+existing:
+
+- an `ACCEPTED_IN` link counts only if it points to the client's own message (status CLIENT, from
+  the client side), and only for an agreement the agency really sent (its `SENT_IN` message is a
+  sent agency message, not a draft);
+- a price approval counts only if it is quoted from the client's own message;
+- a condition is met or ruled out only by a real message from the side that can settle it, recorded
+  on the condition (`by: client` for "the client approved Q-3"); drafts and internal notes never
+  settle anything;
+- a promise whose own words state a condition (`conditionText`, which must be part of the quoted
+  sentence) stays conditional even if the link recording the condition is missing.
+
+The story validator rejects data that breaks these rules before it is seeded, and the engine
+refuses it anyway if it gets in.
+
+Before ranking, evidence is filtered in this order: dated after the quote;
 does not cover this kind of change (a design tweak, a new feature, backend work); depends on a
 condition that failed (a pending condition makes the promise conditional); superseded by an
 accepted change on or before the quote date.

@@ -22,10 +22,23 @@ function then(after: Verdict): string {
 
 export function explainChange(before: Verdict, after: Verdict, link: LinkInfo): string {
   if (before.recommendation === after.recommendation) {
+    if (link.type === "REQUIRES") {
+      const stated = after.committed.supporting.flatMap((e) => e.conditions).find((c) => c.unlinked);
+      if (stated) {
+        return (
+          `Removing this link does not change the answer: still ${SAY[after.recommendation]}. Nothing records any more ` +
+          `whether the condition is met, but the promise's own words still state it ("${stated.label}"), so the ` +
+          `checker will not treat the work as free.` +
+          then(after)
+        );
+      }
+    }
     const why =
       before.resolution.kind === "one" && after.resolution.kind === "one" && link.type === "NAMES"
         ? ` Another name still leads to ${after.resolution.deliverableName}.`
-        : "";
+        : after.question && after.question !== before.question
+          ? ` The question changes:${then(after).replace(" The checker now asks:", "")}`
+          : "";
     return `Removing this link (${link.label}) does not change the answer: still ${SAY[after.recommendation]}.${why}`;
   }
   const change = `${SAY[before.recommendation]} becomes ${SAY[after.recommendation]}.`;

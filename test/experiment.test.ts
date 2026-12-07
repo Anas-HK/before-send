@@ -18,6 +18,13 @@ describe("edge-removal experiment", () => {
     expect(results("edge-removal.md")).toBe(experimentMarkdown(live));
   });
 
+  it("on this store, losing any one link never produces a new confident answer, only ASK", () => {
+    // Measured on the committed demo store (stated in the README), not a
+    // general law: removing conflicting evidence elsewhere could legitimately
+    // settle a line.
+    expect(live.rows.filter((r) => r.change === "to CHARGE" || r.change === "to NO_CHARGE")).toEqual([]);
+  });
+
   it("never produces a CHARGE without priced or affirmed new work and an approved price", () => {
     expect(live.chargeAfterRemovalAlwaysAuthorised).toBe(true);
     expect(live.rows.filter((r) => r.change === "to CHARGE")).toEqual([]);

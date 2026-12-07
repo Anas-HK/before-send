@@ -170,7 +170,9 @@ export function decide(b: EvidenceBundle): Verdict {
     // Only a binding promise can decide the line, even conditionally.
     supporting = conditional.filter((e) => FREE.has(e.effect) && BINDING.has(e.authority)).sort(byRankThenDate);
     const pending = supporting[0]!.conditions.find((c) => c.state === "pending")!;
-    question = `Has ${pending.label}?`;
+    question = pending.unlinked
+      ? `The promise says ${quoted(pending.label)}, but nothing in the history records whether that has happened. Has it?`
+      : `Has ${pending.label}?`;
   } else if (limitAccepted.some(crosses)) {
     rules.push("T6-crosses-accepted-limit");
     verdict = "NEW_WORK_AFFIRMED";
@@ -269,7 +271,9 @@ export function decide(b: EvidenceBundle): Verdict {
       ...(e.links.accepted
         ? [{ id: e.links.accepted, type: "ACCEPTED_IN", label: `the client accepted the agreement that says ${quoted(e.quote)}` }]
         : []),
-      ...e.conditions.map((c) => ({ id: c.linkId, type: "REQUIRES", label: `the promise requires that ${c.label}` })),
+      ...e.conditions
+        .filter((c) => c.linkId)
+        .map((c) => ({ id: c.linkId, type: "REQUIRES", label: `the promise requires that ${c.label}` })),
     ]),
     ...(authorised.approval
       ? [{

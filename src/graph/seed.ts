@@ -33,6 +33,8 @@ export interface CommitmentIn {
   sourceClause?: string;
   quote: string;
   conditions: string[];
+  /** The words of the promise that state its condition, e.g. "If you approve the SMS quote (Q-3)". */
+  conditionText?: string;
 }
 
 export interface FactsIn {
@@ -47,7 +49,8 @@ export interface FactsIn {
     acceptLink?: string;
     clauses: { id: string; label: string; text: string }[];
   }[];
-  conditions?: { id: string; label: string; satisfiedBy?: string; failedBy?: string }[];
+  /** by: who can settle the condition (the client approves a quote; the agency delivers something). */
+  conditions?: { id: string; label: string; by: "client" | "agency"; satisfiedBy?: string; failedBy?: string }[];
   commitments: CommitmentIn[];
   approvals?: {
     id: string;
@@ -198,7 +201,7 @@ export function seedStore(store: Store, source: { messages: MessageIn[]; facts: 
     }
   }
 
-  store.run(`UNWIND $rows AS c CREATE (:Condition {id: c.id, label: c.label})`, { rows: conditions });
+  store.run(`UNWIND $rows AS c CREATE (:Condition {id: c.id, label: c.label, by: c.by})`, { rows: conditions });
   for (const c of conditions) {
     for (const [rel, msg] of [["SATISFIED_BY", c.satisfiedBy], ["FAILED_BY", c.failedBy]] as const) {
       if (!msg) continue;
@@ -214,7 +217,8 @@ export function seedStore(store: Store, source: { messages: MessageIn[]; facts: 
   store.run(
     `UNWIND $rows AS c
      MATCH (d:Deliverable {id: c.deliverable})
-     CREATE (k:Commitment {id: c.id, effect: c.effect, covers: c.covers, forbids: c.forbids, quote: c.quote})
+     CREATE (k:Commitment {id: c.id, effect: c.effect, covers: c.covers, forbids: c.forbids, quote: c.quote,
+                           conditionText: c.conditionText})
      CREATE (k)-[:ABOUT {id: 'ABOUT-' + c.id}]->(d)
      WITH k, c
      OPTIONAL MATCH (m:Message {id: c.source})
@@ -225,7 +229,14 @@ export function seedStore(store: Store, source: { messages: MessageIn[]; facts: 
      UNWIND c.conditions AS condId
      MATCH (cond:Condition {id: condId})
      CREATE (k)-[:REQUIRES {id: 'REQUIRES-' + c.id + '-' + condId}]->(cond)`,
-    { rows: commitmentRows.map((c) => ({ ...c, source: c.source ?? null, sourceClause: c.sourceClause ?? null })) },
+    {
+      rows: commitmentRows.map((c) => ({
+        ...c,
+        source: c.source ?? null,
+        sourceClause: c.sourceClause ?? null,
+        conditionText: c.conditionText ?? null,
+      })),
+    },
   );
 
   store.run(

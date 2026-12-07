@@ -76,7 +76,7 @@ describe("what-if: remove one link, all three lines re-checked, then rolled back
     ["NAMES-google-listing", ["NO_CHARGE", "ASK", "ASK"]],
     ["ACCEPTED-SA-1", ["NO_CHARGE", "ASK", "ASK"]],
     ["FOR-PA-LIST", ["NO_CHARGE", "ASK", "ASK"]],
-    ["REQUIRES-C-WA-FREE-COND-Q3", ["NO_CHARGE", "CHARGE", "NO_CHARGE"]],
+    ["REQUIRES-C-WA-FREE-COND-Q3", ["NO_CHARGE", "CHARGE", "ASK"]],
     ["NAMES-whatsapp-reminder-template", ["NO_CHARGE", "CHARGE", "ASK"]],
   ];
   for (const [link, expected] of CASES) {
