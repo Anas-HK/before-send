@@ -34,6 +34,9 @@ if (existsSync(out) && readdirSync(out).length > 0) {
   rmSync(out, { recursive: true, force: true });
 }
 
+// The JSON snapshot codec gives a store whose graph is one readable,
+// diffable graph.json. It must be set before the store is first created.
+process.env.RELATE_SNAPSHOT_FORMAT = "json";
 const store = openStore(out);
 seedStore(store, readSource(source));
 console.log(`Seeded ${out}`);

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse a commit that would add a real client or person name.
+node scripts/check-private-names.mjs || exit 1
