@@ -241,7 +241,7 @@
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "This is new work with no approved price. Quote it to the client first?",
-      "why": "CHARGE becomes ASK. Rules before: R1-resolved, T6-crosses-accepted-limit, A2-price-approved. Rules after: R1-resolved, T6-crosses-accepted-limit, A4-owner-ruling."
+      "why": "CHARGE becomes ASK. Without this link, the approval \"Approved, go ahead with the listing editing for USD 250.\" can no longer be traced to the client's own message, so there is no approved price. New work is never charged without one. The checker now asks: This is new work with no approved price. Quote it to the client first?"
     },
     {
       "line": 2,
@@ -310,7 +310,7 @@
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "This is new work with no approved price. Quote it to the client first?",
-      "why": "CHARGE becomes ASK. Rules before: R1-resolved, T6-crosses-accepted-limit, A2-price-approved. Rules after: R1-resolved, T6-crosses-accepted-limit, A4-owner-ruling."
+      "why": "CHARGE becomes ASK. Without this link, the approval \"Approved, go ahead with the listing editing for USD 250.\" can no longer be traced to the client's own message, so there is no approved price. New work is never charged without one. The checker now asks: This is new work with no approved price. Quote it to the client first?"
     },
     {
       "line": 2,

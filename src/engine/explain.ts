@@ -74,6 +74,16 @@ export function explainChange(before: Verdict, after: Verdict, link: LinkInfo): 
     );
   }
 
+  // The approval still exists but no longer traces to the client's own
+  // message (its source or its author was the link removed).
+  if (before.authorised.approval && !after.authorised.approval) {
+    return (
+      `${change} Without this link, the approval "${before.authorised.approval.quote}" can no longer be traced to ` +
+      `the client's own message, so there is no approved price. New work is never charged without one.` +
+      then(after)
+    );
+  }
+
   if (link.type === "REQUIRES") {
     const promise = before.committed.supporting.find((e) => e.conditions.some((c) => c.linkId === link.id));
     const condition = promise?.conditions.find((c) => c.linkId === link.id);

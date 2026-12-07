@@ -195,7 +195,7 @@ export function EvidenceGraph({ graph, verdict, removedLinkId }: Props) {
         const bold = kind === "Line" || kind === "Deliverable";
         const l = layoutLabel(label, bold);
         return {
-          data: { id, label: l.text, kind, w: l.w, h: kind === "Condition" ? l.h + 16 : l.h },
+          data: { id, label: l.text, kind, w: kind === "Condition" ? l.w + 24 : l.w, h: l.h },
           classes: path.has(id) ? "path" : "faded",
         };
       };
@@ -211,7 +211,10 @@ export function EvidenceGraph({ graph, verdict, removedLinkId }: Props) {
           .filter((l) => visible.has(l.from) && visible.has(l.to))
           .map((l) => ({
             data: { id: l.id, source: l.from, target: l.to, label: VERB[l.type] ?? l.type.toLowerCase() },
-            classes: [path.has(l.from) && path.has(l.to) ? "path" : "faded", l.id === removedLinkId ? "removed" : ""].join(" "),
+            classes: [
+              path.has(l.from) && path.has(l.to) ? "path" : showAll ? "faded quiet" : "faded",
+              l.id === removedLinkId ? "removed" : "",
+            ].join(" "),
           })),
       ];
 
@@ -259,7 +262,8 @@ export function EvidenceGraph({ graph, verdict, removedLinkId }: Props) {
           { selector: 'node[kind = "Alias"]', style: { "background-color": "#EEF3EA", "border-style": "dashed" } },
           { selector: 'node[kind = "Commitment"]', style: { "background-color": tone.tint, "border-color": tone.solid } },
           { selector: 'node[kind = "PriceApproval"]', style: { "background-color": TONE.CHARGE.tint, "border-color": TONE.CHARGE.solid } },
-          { selector: 'node[kind = "Condition"]', style: { shape: "round-diamond", "background-color": TONE.ASK.tint } },
+          // A condition is a cut-corner card: distinct from the rectangles, and its text stays inside it.
+          { selector: 'node[kind = "Condition"]', style: { shape: "cut-rectangle", "background-color": TONE.ASK.tint } },
           { selector: 'node[kind = "Party"]', style: { shape: "ellipse" } },
           { selector: "node.faded", style: { opacity: 0.45 } },
           {
@@ -281,6 +285,8 @@ export function EvidenceGraph({ graph, verdict, removedLinkId }: Props) {
           },
           { selector: "edge.path", style: { width: 3, "line-color": INK, "target-arrow-color": INK, color: INK } },
           { selector: "edge.faded", style: { opacity: 0.45 } },
+          // With every link shown, only the deciding path keeps its words, so labels never pile up.
+          { selector: "edge.quiet", style: { label: "" } },
           {
             selector: "edge.removed",
             style: {

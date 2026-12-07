@@ -29,3 +29,10 @@ export function iso(v: unknown): string {
 export function day(isoString: string): string {
   return isoString.slice(0, 10);
 }
+
+/** A moment typed by a person: a plain day (the end of that day, UTC) or a full UTC timestamp. */
+export function asOfInput(text: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return `${text}T23:59:59Z`;
+  if (ISO_UTC.test(text)) return text;
+  throw new Error(`Give the moment as a day or a UTC timestamp, like 2026-09-01 or 2026-09-01T16:40:00Z (got "${text}").`);
+}

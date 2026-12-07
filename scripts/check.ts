@@ -8,7 +8,7 @@ import "../src/preflight.ts";
 import { parseArgs } from "node:util";
 import { isAbsolute, resolve } from "node:path";
 import { copyStoreToTemp, openStore } from "../src/graph/db.ts";
-import { day } from "../src/graph/time.ts";
+import { asOfInput, day } from "../src/graph/time.ts";
 import { checkQuote, whatIfCheck, type QuoteCheck } from "../src/engine/check.ts";
 import type { Ev, Verdict } from "../src/engine/types.ts";
 import { COMMITTED_STORE, ROOT } from "../src/paths.ts";
@@ -27,7 +27,7 @@ const { values, positionals } = parseArgs({
 const quoteId = positionals[0] ?? "Q-DEMO";
 const opts = {
   ...(values.line ? { line: Number(values.line) } : {}),
-  ...(values["as-of"] ? { asOf: values["as-of"] } : {}),
+  ...(values["as-of"] ? { asOf: asOfInput(values["as-of"]) } : {}),
 };
 
 const SAY: Record<Verdict["recommendation"], string> = {

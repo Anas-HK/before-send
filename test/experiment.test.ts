@@ -30,6 +30,14 @@ describe("edge-removal experiment", () => {
     expect(live.rows.filter((r) => r.change === "to CHARGE")).toEqual([]);
   });
 
+  it("explains every change in a plain sentence, never as a list of rule ids", () => {
+    const raw = live.rows.filter((r) => /Rules before:/.test(r.why));
+    expect(raw.map((r) => r.linkId)).toEqual([]);
+    const approval = live.rows.find((r) => r.line === 2 && r.linkId === "BY-M-1002")!;
+    expect(approval.why).toContain('"Approved, go ahead with the listing editing for USD 250."');
+    expect(approval.why).toContain("there is no approved price");
+  });
+
   it("removes every link in each line's evidence neighbourhood, not only the decisive ones", () => {
     const line1 = live.rows.filter((r) => r.line === 1).map((r) => r.linkId);
     expect(line1).toContain("NAMES-proposal-19");
