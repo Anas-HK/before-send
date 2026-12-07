@@ -7,7 +7,8 @@ import { browserStore } from "../../../src/graph/browser-store.ts";
 import { loadSnapshot, type Snapshot } from "../../../src/graph/snapshot.ts";
 import type { Store } from "../../../src/graph/store.ts";
 import { checkCustomLine, checkQuote, whatIfCheck } from "../../../src/engine/check.ts";
-import { evidenceGraph } from "../../../src/engine/evidence-graph.ts";
+import { present } from "../../../src/engine/present.ts";
+import { loadQuote } from "../../../src/engine/check.ts";
 import { quoteTimeline } from "../../../src/engine/timeline.ts";
 import type { CustomLine, LineVerdict, QuoteCheck, Timeline, WhatIf } from "../api.ts";
 
@@ -33,14 +34,7 @@ export const browserApi = {
   async check(quoteId: string, asOf: string | null): Promise<QuoteCheck> {
     const s = await ready();
     const c = checkQuote(s, quoteId, asOf ? { asOf } : {});
-    return {
-      ...c,
-      shippedStoreSha: snapshot!.storeSha,
-      verdicts: c.verdicts.map((v) => ({
-        ...v,
-        graph: v.resolution.kind === "one" ? evidenceGraph(s, v.resolution.deliverableId) : null,
-      })),
-    };
+    return { ...c, shippedStoreSha: snapshot!.storeSha, verdicts: c.verdicts.map((v) => present(s, v, c.asOf)) };
   },
   async timeline(quoteId: string): Promise<Timeline> {
     return quoteTimeline(await ready(), quoteId);
@@ -50,13 +44,14 @@ export const browserApi = {
   },
   async checkLine(quoteId: string, line: CustomLine, asOf: string | null): Promise<LineVerdict> {
     const s = await ready();
+    const at = asOf ?? loadQuote(s, quoteId).at;
     const v = checkCustomLine(
       s,
       quoteId,
       { text: line.text, changeKind: line.changeKind, touches: line.touchesOutside ? ["write_external"] : [] },
-      asOf ?? undefined,
+      at,
     );
-    return { ...v, graph: v.resolution.kind === "one" ? evidenceGraph(s, v.resolution.deliverableId) : null };
+    return present(s, v, at);
   },
   async reset(): Promise<{ ok: boolean }> {
     await ready();

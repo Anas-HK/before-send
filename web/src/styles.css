@@ -358,6 +358,54 @@ body {
   max-width: 40ch;
 }
 
+/* Where a question stands: the replies after the deciding message */
+.stands {
+  margin-top: 14px;
+  padding: 10px 14px 12px;
+  background: #fbfcfa;
+  border: 1px solid #e3e8e0;
+  border-radius: 4px;
+}
+.stands__title {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+.stands__summary {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.stands__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stands__msg {
+  display: flex;
+  flex-direction: column;
+  padding-left: 10px;
+  border-left: 3px solid #b8c1c9;
+}
+.stands__msg--client {
+  border-left-color: var(--ink);
+}
+.stands__from {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.stands__text {
+  font-family: var(--serif);
+  font-size: 0.98rem;
+}
+.stands__how {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
 /* The evidence pane */
 .pane {
   background: var(--letter);

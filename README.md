@@ -76,7 +76,9 @@ start.
 
 2. **The evidence.** Click a line. The right side shows the sentence that decides it, highlighted
    inside the original message or clause, what it outranked and why, and a graph of the path from
-   the line to that evidence.
+   the line to that evidence. For a question, it also shows where the conversation stands: line 3's
+   promise was followed by "We'll look at Q-3 after the summer", "Still thinking about Q-3" and the
+   studio's "Just checking in on Q-3", which the client has not answered.
 
 3. **Remove one link.** Under "What if a link were missing?", remove a link the answer depends on,
    for example `"new dashboard" names Clinic dashboard`. The whole quote is checked again inside a
@@ -228,6 +230,9 @@ cannot slip past a removed link.
   identical link again, and fails unless the store hash is back to what it was.)
 - `result.graph()` on one `UNION ALL` statement, which collects every node and link around an item;
   the page draws that graph with Cytoscape.js.
+- A variable-length path, `(:Message {id: $id})<-[:REPLY_TO*1..20]-(reply)`, to follow the replies
+  after the message a question rests on ("Where it stands"); context for the person asking, never
+  read by the decision rules.
 - `UNWIND $rows` batch ingest, uniqueness constraints, the JSON snapshot codec, read-only opens.
 
 **The graph model.**

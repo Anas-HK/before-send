@@ -230,3 +230,21 @@ export interface Timeline {
   start: Step;
   events: TimelineEvent[];
 }
+
+// Where a question stands: the replies after the message an ASK rests on.
+export interface ThreadMessage {
+  id: string;
+  at: string;
+  status: string;
+  text: string;
+  speaker: string;
+  side: "client" | "agency";
+}
+
+export interface WhereItStands {
+  /** The message the replies follow. */
+  after: string;
+  messages: ThreadMessage[];
+  /** Who wrote last, and whether the client has replied. */
+  summary: string;
+}

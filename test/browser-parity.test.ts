@@ -14,6 +14,7 @@ import { storeSha } from "../src/graph/dump.ts";
 import { checkQuote, whatIfCheck } from "../src/engine/check.ts";
 import { evidenceGraph } from "../src/engine/evidence-graph.ts";
 import { quoteTimeline } from "../src/engine/timeline.ts";
+import { whereItStands } from "../src/engine/thread.ts";
 import { COMMITTED_STORE, DATA } from "../src/paths.ts";
 
 const RECORDED_SHA = readFileSync(`${DATA}/STORE_SHA`, "utf8").trim();
@@ -53,6 +54,14 @@ describe("the browser build (Relate compiled to WebAssembly)", () => {
     const t = quoteTimeline(web, "Q-DEMO");
     expect(t).toEqual(quoteTimeline(node, "Q-DEMO"));
     for (const e of t.events) expect(answers(web, { asOf: e.at })).toEqual(answers(node, { asOf: e.at }));
+  });
+
+  it("follows the same reply chains for every question, at every moment on the timeline", () => {
+    for (const asOf of ["2026-10-05T10:00:00Z", ...quoteTimeline(node, "Q-DEMO").events.map((e) => e.at)]) {
+      const stands = (s: Store) => checkQuote(s, "Q-DEMO", { asOf }).verdicts.map((v) => whereItStands(s, v, asOf));
+      expect(stands(web), asOf).toEqual(stands(node));
+    }
+    expect(whereItStands(web, checkQuote(web, "Q-DEMO").verdicts[2]!, "2026-10-05T10:00:00Z")?.messages.length).toBe(3);
   });
 
   it("draws the same evidence graph for every line's item", () => {

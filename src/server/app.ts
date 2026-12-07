@@ -5,8 +5,8 @@ import { resolve } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Store } from "../graph/store.ts";
 import { iso } from "../graph/time.ts";
-import { checkCustomLine, checkQuote, whatIfCheck } from "../engine/check.ts";
-import { evidenceGraph } from "../engine/evidence-graph.ts";
+import { checkCustomLine, checkQuote, loadQuote, whatIfCheck } from "../engine/check.ts";
+import { present } from "../engine/present.ts";
 import { quoteTimeline } from "../engine/timeline.ts";
 import { ENGINE_VERSION, ROOT } from "../paths.ts";
 import { buildMcpServer } from "./mcp.ts";
@@ -63,13 +63,7 @@ export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } =
   app.get("/api/quotes/:id/check", (req, res) => {
     try {
       const c = checkQuote(holder.current, req.params.id, asOfParam(req));
-      res.json({
-        ...c,
-        verdicts: c.verdicts.map((v) => ({
-          ...v,
-          graph: v.resolution.kind === "one" ? evidenceGraph(holder.current, v.resolution.deliverableId) : null,
-        })),
-      });
+      res.json({ ...c, verdicts: c.verdicts.map((v) => present(holder.current, v, c.asOf)) });
     } catch (e) {
       fail(res, e, 404);
     }
@@ -80,6 +74,7 @@ export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } =
   app.get("/api/quotes/:id/check-line", (req, res) => {
     try {
       const touches = typeof req.query.touches === "string" && req.query.touches ? req.query.touches.split(",") : [];
+      const asOf = asOfParam(req).asOf ?? loadQuote(holder.current, req.params.id).at;
       const v = checkCustomLine(
         holder.current,
         req.params.id,
@@ -89,9 +84,9 @@ export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } =
           ...(req.query.hours ? { hours: Number(req.query.hours) } : {}),
           touches,
         },
-        asOfParam(req).asOf,
+        asOf,
       );
-      res.json({ ...v, graph: v.resolution.kind === "one" ? evidenceGraph(holder.current, v.resolution.deliverableId) : null });
+      res.json(present(holder.current, v, asOf));
     } catch (e) {
       fail(res, e);
     }

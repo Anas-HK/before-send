@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { LineVerdict, Verdict, WhatIf } from "./api.ts";
 import { EvidenceGraph } from "./EvidenceGraph.tsx";
 import { ApprovalLetter, Letter } from "./Letter.tsx";
-import { SAY, stampClass, whyOutranked } from "./words.ts";
+import { SAY, date, stampClass, whyOutranked } from "./words.ts";
 
 interface Props {
   v: LineVerdict;
@@ -72,6 +72,23 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
         <div className="pane__block">
           <h3>Ask before sending</h3>
           <p className="sticky sticky--large">{shown.question}</p>
+          {!whatIf && v.whereItStands && (
+            <div className="stands" data-testid="where-it-stands">
+              <h4 className="stands__title">Where it stands</h4>
+              <p className="stands__summary">{v.whereItStands.summary}</p>
+              <ol className="stands__list">
+                {v.whereItStands.messages.map((m) => (
+                  <li key={m.id} className={`stands__msg stands__msg--${m.side}`}>
+                    <span className="stands__from">
+                      <span className="letter__id">{m.id}</span> {m.speaker}, {date(m.at)}
+                    </span>
+                    <span className="stands__text">{m.text}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="stands__how">The replies that followed {v.whereItStands.after}, through the graph's reply links.</p>
+            </div>
+          )}
         </div>
       )}
 

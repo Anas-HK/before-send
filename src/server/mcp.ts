@@ -8,6 +8,7 @@ import { dt, iso } from "../graph/time.ts";
 import { buildFtQuery } from "../engine/text.ts";
 import { checkCustomLine, checkQuote, whatIfCheck } from "../engine/check.ts";
 import { evidenceGraph } from "../engine/evidence-graph.ts";
+import { whereItStands } from "../engine/thread.ts";
 import type { Ev, Verdict } from "../engine/types.ts";
 import { ENGINE_VERSION } from "../paths.ts";
 
@@ -143,14 +144,22 @@ export function buildMcpServer(getStore: () => Store): McpServer {
       title: "Explain one quote line in full",
       description:
         "Returns the full decision for one quote line: how the line was matched to a deliverable, every piece of " +
-        "evidence with its authority, the rules that fired, and the evidence graph (nodes and links) around it.",
+        "evidence with its authority, the rules that fired, the evidence graph (nodes and links) around it, and, " +
+        "when the answer is a question, where the conversation stands (the replies after the deciding message).",
       inputSchema: { quoteId: z.string().min(1), line: z.number().int().min(1) },
     },
     ({ quoteId, line }) => {
       const store = getStore();
-      const v = checkQuote(store, quoteId, { line }).verdicts[0]!;
+      const c = checkQuote(store, quoteId, { line });
+      const v = c.verdicts[0]!;
       const graph = v.resolution.kind === "one" ? evidenceGraph(store, v.resolution.deliverableId) : null;
-      return json({ ...summary(v), rulesFired: v.rulesFired, resolution: v.resolution, graph });
+      return json({
+        ...summary(v),
+        rulesFired: v.rulesFired,
+        resolution: v.resolution,
+        graph,
+        whereItStands: whereItStands(store, v, c.asOf),
+      });
     },
   );
 

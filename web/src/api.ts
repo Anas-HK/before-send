@@ -1,10 +1,10 @@
 // Shapes returned by the JSON API (the server's own types, imported as types only).
-import type { EvidenceGraph, Timeline, Verdict } from "../../src/engine/types.ts";
+import type { EvidenceGraph, Timeline, Verdict, WhereItStands } from "../../src/engine/types.ts";
 
 export type { Verdict, EvidenceGraph, Timeline };
 export type { Ev, TimelineEvent } from "../../src/engine/types.ts";
 
-export type LineVerdict = Verdict & { graph: EvidenceGraph | null };
+export type LineVerdict = Verdict & { graph: EvidenceGraph | null; whereItStands: WhereItStands | null };
 
 export interface QuoteCheck {
   quoteId: string;

@@ -61,6 +61,12 @@ describe("HTTP API", () => {
     expect(g.nodes.map((n: any) => n.id)).toContain("M-0712");
   });
 
+  it("check gives a question the reply chain that followed its evidence", async () => {
+    const r = await get("/api/quotes/Q-DEMO/check");
+    expect(r.body.verdicts[2].whereItStands.messages.map((m: any) => m.id)).toEqual(["M-0820", "M-0909", "M-1001"]);
+    expect(r.body.verdicts[0].whereItStands).toBeNull();
+  });
+
   it("what-if returns before, without and after rollback", async () => {
     const r = await get("/api/quotes/Q-DEMO/what-if?link=NAMES-new-dashboard&line=1");
     expect(r.body.before.verdicts[0].recommendation).toBe("NO_CHARGE");
@@ -210,6 +216,13 @@ describe("MCP endpoint", () => {
     );
     expect(r.recommendation).toBe("CHARGE");
     expect(r.priceApproval.source).toBe("M-1002");
+    await client.close();
+  });
+
+  it("explain_line tells an agent where line 3's question stands", async () => {
+    const client = await mcpClient();
+    const r = toolJson(await client.callTool({ name: "explain_line", arguments: { quoteId: "Q-DEMO", line: 3 } }));
+    expect(r.whereItStands.summary).toBe("Sam Ortiz wrote last, on 1 Oct 2026; no reply from the client yet.");
     await client.close();
   });
 

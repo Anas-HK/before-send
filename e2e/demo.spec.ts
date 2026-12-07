@@ -99,3 +99,14 @@ test("on a short screen the pinned quote never runs past the window", async ({ p
   await page.getByTestId("line-3").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("verdict-3")).toBeInViewport();
 });
+
+test("line 3's question shows where the conversation stands: the client has not replied", async ({ page }) => {
+  await page.getByTestId("line-3").click();
+  const stands = page.getByTestId("where-it-stands");
+  await expect(stands).toContainText("Sam Ortiz wrote last, on 1 Oct 2026; no reply from the client yet.");
+  await expect(stands).toContainText("Still thinking about Q-3.");
+  await expect(stands).toContainText("Just checking in on Q-3.");
+  // Stepping back on the timeline shortens the thread to what had been said by then.
+  await page.getByTestId("moment-2026-09-20").click();
+  await expect(page.getByTestId("where-it-stands")).toContainText("The client wrote last: Mara Quinn, on 9 Sep 2026.");
+});
