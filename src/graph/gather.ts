@@ -14,7 +14,7 @@
 //   drafts and internal notes never settle anything;
 // - a promise whose own words state a condition stays conditional even when
 //   no REQUIRES link records that condition.
-import type { Store } from "./db.ts";
+import type { Store } from "./store.ts";
 import { dt, iso } from "./time.ts";
 import type { ApprovalIn, Authority, ConditionRef, Effect, Ev, PolicyIn, QuoteLineIn } from "../engine/types.ts";
 

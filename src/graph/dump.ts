@@ -3,7 +3,7 @@
 // never of file bytes, so it survives checkouts and line-ending conversion.
 import { createHash } from "node:crypto";
 import { CypherDateTime } from "@relate/relate";
-import type { Store } from "./db.ts";
+import type { Store } from "./store.ts";
 import { iso } from "./time.ts";
 
 function canon(v: unknown): unknown {

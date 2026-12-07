@@ -14,6 +14,8 @@ export interface QuoteCheck {
   storeSha: string;
   engineVersion: string;
   verdicts: LineVerdict[];
+  /** Browser build only: the committed store's hash, shipped with the page. */
+  shippedStoreSha?: string;
 }
 
 export interface WhatIf {
@@ -32,7 +34,8 @@ async function json<T>(r: Response): Promise<T> {
 
 const asOfQuery = (asOf: string | null) => (asOf ? `asOf=${encodeURIComponent(asOf)}` : "");
 
-export const api = {
+/** The page served by `npm start`: the Node.js server's JSON API. */
+const serverApi = {
   check: (quoteId: string, asOf: string | null = null) =>
     fetch(`/api/quotes/${encodeURIComponent(quoteId)}/check?${asOfQuery(asOf)}`).then((r) => json<QuoteCheck>(r)),
   timeline: (quoteId: string) =>
@@ -44,3 +47,17 @@ export const api = {
   reset: () =>
     fetch("/api/reset", { method: "POST", headers: { "x-before-send": "1" } }).then((r) => json<{ ok: boolean }>(r)),
 };
+
+/** True in the browser build (GitHub Pages): the engine runs in this tab on Relate compiled to WebAssembly. */
+export const IN_BROWSER = import.meta.env.VITE_IN_BROWSER === "1";
+
+const inBrowser = () => import("./static/engine.ts").then((m) => m.browserApi);
+
+export const api: typeof serverApi = IN_BROWSER
+  ? {
+      check: (q, asOf = null) => inBrowser().then((b) => b.check(q, asOf)),
+      timeline: (q) => inBrowser().then((b) => b.timeline(q)),
+      whatIf: (q, link, asOf = null) => inBrowser().then((b) => b.whatIf(q, link, asOf)),
+      reset: () => inBrowser().then((b) => b.reset()),
+    }
+  : serverApi;

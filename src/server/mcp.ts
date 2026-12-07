@@ -3,7 +3,7 @@
 // inside a transaction that is rolled back.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { Store } from "../graph/db.ts";
+import type { Store } from "../graph/store.ts";
 import { dt, iso } from "../graph/time.ts";
 import { buildFtQuery } from "../engine/text.ts";
 import { checkQuote, whatIfCheck } from "../engine/check.ts";

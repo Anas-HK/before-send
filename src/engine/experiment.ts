@@ -2,7 +2,7 @@
 // evidence neighbourhood one at a time (inside a rolled-back transaction),
 // re-check, and record whether and how the answer changes. Same facts, same
 // engine, no model: only the graph changes.
-import type { Store } from "../graph/db.ts";
+import type { Store } from "../graph/store.ts";
 import { checkQuote, describeLink, whatIfCheck } from "./check.ts";
 import { evidenceGraph } from "./evidence-graph.ts";
 import type { Verdict } from "./types.ts";

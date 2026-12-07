@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type QuoteCheck, type Timeline as TimelineData, type WhatIf } from "./api.ts";
+import { api, IN_BROWSER, type QuoteCheck, type Timeline as TimelineData, type WhatIf } from "./api.ts";
 import { EvidencePane } from "./EvidencePane.tsx";
 import { QuoteSheet } from "./QuoteSheet.tsx";
 import { Timeline } from "./Timeline.tsx";
@@ -84,7 +84,13 @@ export function App() {
           {error}
         </p>
       )}
-      {!check && !error && <p className="loading">Checking the quote against the project history.</p>}
+      {!check && !error && (
+        <p className="loading">
+          {IN_BROWSER
+            ? "Starting Relate in this tab (WebAssembly) and loading the project graph."
+            : "Checking the quote against the project history."}
+        </p>
+      )}
       {timeline && <Timeline timeline={timeline} asOf={asOf} onPick={pickMoment} />}
       {check && v && (
         <main className="desk">
@@ -93,9 +99,14 @@ export function App() {
         </main>
       )}
       {check && (
-        <footer className="foot">
+        <footer className="foot" data-testid="footer">
           Fictional project: Brightsmile Dental and Northlane Studio. Store {check.storeSha.slice(0, 12)}, engine{" "}
-          {check.engineVersion}. Built on Relate, the embedded graph database by Neo4j.
+          {check.engineVersion}.{" "}
+          {IN_BROWSER
+            ? check.shippedStoreSha === check.storeSha
+              ? "Running in this tab on Relate compiled to WebAssembly; the graph it loaded has the committed store's hash."
+              : "Running in this tab on Relate compiled to WebAssembly. Warning: the loaded graph's hash differs from the committed store's."
+            : "Built on Relate, the embedded graph database by Neo4j."}
         </footer>
       )}
     </div>

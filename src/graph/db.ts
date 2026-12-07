@@ -4,29 +4,13 @@
 //
 // @relate/relate 1.5.0 exposes no close(); a writable store is released only
 // when the process exits. Hence: one writable open per store per process.
-import { Database, type Connection, type ParamValue, type ResultGraph, type Row } from "@relate/relate";
+import { Database, type Connection, type ParamValue } from "@relate/relate";
 import { cpSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { TMP } from "../paths.ts";
+import type { Params, Store } from "./store.ts";
 
-export type Params = { [name: string]: ParamValue };
-
-export interface Store {
-  readonly dir: string;
-  readonly readOnly: boolean;
-  run(cypher: string, params?: Params): Row[];
-  /** Run a statement and return the unique nodes and relationships its rows carry (Relate's result.graph()). */
-  graph(cypher: string, params?: Params): ResultGraph;
-  /** Run a statement and return its mutation counters as well as its rows. */
-  exec(cypher: string, params?: Params): { rows: Row[]; relationshipsDeleted: number };
-  /**
-   * Delete one relationship (by its stable `id` property) inside a
-   * transaction, run `fn` against the changed graph, then roll back.
-   * Nothing persists.
-   */
-  whatIf<T>(linkId: string, fn: () => T): T;
-  checkpoint(): void;
-}
+export type { Params, Row, Store, StoreGraph } from "./store.ts";
 
 export function openStore(dir: string, opts: { readOnly?: boolean } = {}): Store {
   const readOnly = opts.readOnly ?? false;
@@ -45,13 +29,14 @@ export function openStore(dir: string, opts: { readOnly?: boolean } = {}): Store
     );
   }
   const conn: Connection = db.connect();
+  const typed = (params: Params) => params as { [name: string]: ParamValue };
   const store: Store = {
     dir,
     readOnly,
-    run: (cypher, params = {}) => conn.query(cypher, params).rows,
-    graph: (cypher, params = {}) => conn.query(cypher, params).graph(),
+    run: (cypher, params = {}) => conn.query(cypher, typed(params)).rows,
+    graph: (cypher, params = {}) => conn.query(cypher, typed(params)).graph(),
     exec: (cypher, params = {}) => {
-      const r = conn.query(cypher, params);
+      const r = conn.query(cypher, typed(params));
       return { rows: r.rows, relationshipsDeleted: r.stats.relationships_deleted };
     },
     whatIf<T>(linkId: string, fn: () => T): T {

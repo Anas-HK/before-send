@@ -2,7 +2,7 @@
 // joined to a Deliverable by a NAMES link valid on the check date. The
 // deliverable's own text is never searched, so removing a NAMES link really
 // removes the route.
-import type { Store } from "../graph/db.ts";
+import type { Store } from "../graph/store.ts";
 import { dt } from "../graph/time.ts";
 import { aliasCovers, buildFtQuery, overlap } from "./text.ts";
 import type { Candidate, Resolution } from "./types.ts";

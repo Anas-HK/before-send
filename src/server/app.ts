@@ -3,7 +3,7 @@ import express, { type Request, type Response } from "express";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import type { Store } from "../graph/db.ts";
+import type { Store } from "../graph/store.ts";
 import { iso } from "../graph/time.ts";
 import { checkQuote, whatIfCheck } from "../engine/check.ts";
 import { evidenceGraph } from "../engine/evidence-graph.ts";

@@ -1,6 +1,6 @@
 // Check a quote: resolve each line, gather its evidence, decide. A what-if
 // runs the same check with one link deleted inside a rolled-back transaction.
-import type { Store } from "../graph/db.ts";
+import type { Store } from "../graph/store.ts";
 import { gatherEvidence } from "../graph/gather.ts";
 import { storeSha } from "../graph/dump.ts";
 import { dt, iso } from "../graph/time.ts";

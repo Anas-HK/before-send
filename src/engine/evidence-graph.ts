@@ -2,8 +2,7 @@
 // source message, speaker, agreement clause, condition and price approval
 // connected to it, with the links between them. The browser draws this graph;
 // the edge-removal experiment removes each of these links in turn.
-import type { Store } from "../graph/db.ts";
-import { CypherDateTime } from "@relate/relate";
+import type { Store } from "../graph/store.ts";
 import { day, iso } from "../graph/time.ts";
 
 import type { EvidenceGraph, EvidenceLink, EvidenceNode } from "./types.ts";
@@ -45,7 +44,7 @@ function nodeOf(e: Entity): EvidenceNode {
   const p = e.properties;
   const kind = e.labels[0] ?? "Node";
   const id = p.id as string;
-  const date = p.at instanceof CypherDateTime ? day(iso(p.at)) : "";
+  const date = p.at != null ? day(iso(p.at)) : "";
   let label: string;
   switch (kind) {
     case "Alias":

@@ -3,7 +3,7 @@
 // or approval must be an exact substring of its source text, or seeding fails.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Store } from "./db.ts";
+import type { Store } from "./store.ts";
 import { SCHEMA } from "./schema.ts";
 import { dt } from "./time.ts";
 import { aliasCovers } from "../engine/text.ts";

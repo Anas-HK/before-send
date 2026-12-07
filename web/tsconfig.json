@@ -10,7 +10,8 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": []
+    "types": ["node"],
+    "resolveJsonModule": true
   },
   "include": ["src", "../src/engine/types.ts"]
 }

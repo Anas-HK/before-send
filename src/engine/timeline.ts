@@ -6,7 +6,7 @@
 // A fact is kept when it changes a line of the quote (its answer, its question
 // or its evidence), or when it is about an item a line of the quote names.
 // Facts after the quote's date are left out: the quote is checked as of then.
-import type { Store } from "../graph/db.ts";
+import type { Store } from "../graph/store.ts";
 import { iso } from "../graph/time.ts";
 import { checkLine, loadQuote } from "./check.ts";
 import type { Change, Fact, LineState, Step, Timeline, TimelineEvent, Verdict } from "./types.ts";

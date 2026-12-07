@@ -42,6 +42,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+      # The browser build (GitHub Pages): same page, engine in the tab on Relate compiled to WebAssembly.
+      - run: npm run build:pages
+      - run: npm run test:pages
 
   # The README's three commands, word for word, from a fresh clone of the
   # public repository on each operating system.
