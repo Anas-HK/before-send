@@ -74,6 +74,9 @@ export function validateStory(
     if (!isClientMessage(a.source)) {
       problems.push(`Price approval ${a.id} must come from the client's own message; ${a.source} does not`);
     }
+    if (!a.work || !a.quote.toLowerCase().includes(a.work.toLowerCase())) {
+      problems.push(`Price approval ${a.id} must name the work it approves in the client's own words (its work must appear in its quote)`);
+    }
   }
   for (const d of facts.documents ?? []) {
     if (!isAgencySent(d.sentIn)) problems.push(`Agreement ${d.id} must be sent in a SENT agency message; ${d.sentIn} is not`);

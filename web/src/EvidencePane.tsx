@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { LineVerdict, Verdict, WhatIf } from "./api.ts";
 import { EvidenceGraph } from "./EvidenceGraph.tsx";
-import { ApprovalLetter, Letter } from "./Letter.tsx";
+import { ApprovalLetter, Letter, MisfitLetter } from "./Letter.tsx";
 import { SAY, date, stampClass, whyOutranked } from "./words.ts";
 
 interface Props {
@@ -72,6 +72,12 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
         <div className="pane__block">
           <h3>Ask before sending</h3>
           <p className="sticky sticky--large">{shown.question}</p>
+          {shown.authorised.misfit && (
+            <div className="pane__compare">
+              <h4 className="stands__title">The client's approval, for comparison</h4>
+              <MisfitLetter v={shown} />
+            </div>
+          )}
           {!whatIf && v.whereItStands && (
             <div className="stands" data-testid="where-it-stands">
               <h4 className="stands__title">Where it stands</h4>

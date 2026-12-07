@@ -27,6 +27,28 @@ describe("a line of your own", () => {
     expect(v.authorised.approval?.quote).toBe("Approved, go ahead with the listing editing for USD 250.");
   });
 
+  it("deleting the listing is not the editing the client approved: ASK, showing the approval", () => {
+    const v = check("Permanently delete the Google listing", "new_feature", ["write_external"]);
+    expect(v.recommendation).toBe("ASK");
+    expect(v.authorised.kind).toBe("APPROVAL_MISMATCH");
+    expect(v.authorised.misfit?.approval.quote).toBe("Approved, go ahead with the listing editing for USD 250.");
+    expect(v.question).toBe(
+      'The client approved USD 250 for "listing editing" (M-1002). Does that cover "Permanently delete the Google listing"? If not, quote it first.',
+    );
+  });
+
+  it("the approved work at another price: ASK which price stands", () => {
+    const v = check("Publish edits to the Google listing for USD 2500", "new_feature", ["write_external"]);
+    expect(v.recommendation).toBe("ASK");
+    expect(v.question).toBe(
+      'The client approved USD 250 for "listing editing" (M-1002), but this line says USD 2500. Which price stands?',
+    );
+  });
+
+  it("the approved work at the approved price: CHARGE", () => {
+    expect(check("Publish edits to the Google listing for USD 250", "new_feature", ["write_external"]).recommendation).toBe("CHARGE");
+  });
+
   it("the WhatsApp template under its short name is still conditional on Q-3: ASK", () => {
     const v = check("WhatsApp template wording", "design_tweak");
     expect(v.recommendation).toBe("ASK");

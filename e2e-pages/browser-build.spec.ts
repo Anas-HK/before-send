@@ -64,3 +64,14 @@ test("a line of your own is checked in the tab", async ({ page }) => {
   await page.getByTestId("try-check").click();
   await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
 });
+
+test("the hosted build never charges other work on the listing-editing approval", async ({ page }) => {
+  for (const text of ["Permanently delete the Google listing", "Publish edits to the Google listing for USD 2500"]) {
+    await page.getByTestId("try-text").fill(text);
+    await page.getByTestId("try-kind").selectOption("new_feature");
+    await page.getByTestId("try-touches").check();
+    await page.getByTestId("try-check").click();
+    await expect(page.getByTestId("try-result")).toContainText(text);
+    await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  }
+});

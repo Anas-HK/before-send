@@ -3,31 +3,51 @@
 // connected to it, with the links between them. The browser draws this graph;
 // the edge-removal experiment removes each of these links in turn.
 import type { Store } from "../graph/store.ts";
-import { day, iso } from "../graph/time.ts";
+import { day, dt, iso } from "../graph/time.ts";
 
 import type { EvidenceGraph, EvidenceLink, EvidenceNode } from "./types.ts";
 export type { EvidenceGraph, EvidenceLink, EvidenceNode };
 
 // Every link around the item, as one statement: each branch returns a node, a
 // link and the node at its other end; result.graph() then hands back each node
-// and link once, however many branches reached it.
+// and link once, however many branches reached it. Every branch keeps only what
+// had been said by $asOf: a name once it is in use, a message once it was
+// written, a promise once the message or agreement it was quoted from was sent,
+// an approval once the client wrote it.
+//
+// A commitment's moment: its message's date or, for an agreement clause, the
+// date the agreement was sent.
+const SAID = `MATCH (a)-[:FROM]->(src)
+   OPTIONAL MATCH (src)-[:PART_OF]->(:Document)-[:SENT_IN]->(sent:Message)
+   WITH a, l, b, coalesce(src.at, sent.at) AS said WHERE said <= $asOf`;
 const NEIGHBOURHOOD = [
-  `MATCH (a:Alias)-[l:NAMES]->(b:Deliverable {id: $d}) RETURN a, l, b`,
-  `MATCH (a:Alias)-[:NAMES]->(:Deliverable {id: $d}) MATCH (a)-[l:FROM]->(b) RETURN a, l, b`,
-  `MATCH (a:Commitment)-[l:ABOUT]->(b:Deliverable {id: $d}) RETURN a, l, b`,
-  `MATCH (a:Commitment)-[:ABOUT]->(:Deliverable {id: $d}) MATCH (a)-[l:FROM|REQUIRES]->(b) RETURN a, l, b`,
-  `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d}) MATCH (k)-[:FROM]->(a:Message)-[l:BY]->(b) RETURN a, l, b`,
-  `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d}) MATCH (k)-[:FROM]->(a:Clause)-[l:PART_OF]->(b) RETURN a, l, b`,
+  `MATCH (a:Alias)-[l:NAMES]->(b:Deliverable {id: $d}) WHERE l.validFrom <= $asOf RETURN a, l, b`,
+  `MATCH (a:Alias)-[n:NAMES]->(:Deliverable {id: $d}) WHERE n.validFrom <= $asOf
+   MATCH (a)-[l:FROM]->(b:Message) WHERE b.at <= $asOf RETURN a, l, b`,
+  `MATCH (a:Commitment)-[l:ABOUT]->(b:Deliverable {id: $d}) ${SAID} RETURN a, l, b`,
+  `MATCH (a:Commitment)-[:ABOUT]->(:Deliverable {id: $d}) MATCH (a)-[l:FROM|REQUIRES]->(b) ${SAID} RETURN a, l, b`,
   `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d})
-   MATCH (k)-[:FROM]->(:Clause)-[:PART_OF]->(a:Document)-[l:SENT_IN|ACCEPTED_IN]->(b) RETURN a, l, b`,
+   MATCH (k)-[:FROM]->(a:Message)-[l:BY]->(b) WHERE a.at <= $asOf RETURN a, l, b`,
   `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d})
-   MATCH (k)-[:FROM]->(:Clause)-[:PART_OF]->(:Document)-[:SENT_IN|ACCEPTED_IN]->(a:Message)-[l:BY]->(b) RETURN a, l, b`,
+   MATCH (k)-[:FROM]->(a:Clause)-[l:PART_OF]->(b:Document)-[:SENT_IN]->(s:Message) WHERE s.at <= $asOf RETURN a, l, b`,
   `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d})
-   MATCH (k)-[:REQUIRES]->(a:Condition)-[l:SATISFIED_BY|FAILED_BY]->(b) RETURN a, l, b`,
-  `MATCH (a:PriceApproval)-[l:FOR]->(b:Deliverable {id: $d}) RETURN a, l, b`,
-  `MATCH (a:PriceApproval)-[:FOR]->(:Deliverable {id: $d}) MATCH (a)-[l:FROM]->(b) RETURN a, l, b`,
-  `MATCH (pa:PriceApproval)-[:FOR]->(:Deliverable {id: $d}) MATCH (pa)-[:FROM]->(a:Message)-[l:BY]->(b) RETURN a, l, b`,
+   MATCH (k)-[:FROM]->(:Clause)-[:PART_OF]->(a:Document)-[l:SENT_IN|ACCEPTED_IN]->(b:Message)
+   WHERE b.at <= $asOf RETURN a, l, b`,
+  `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d})
+   MATCH (k)-[:FROM]->(:Clause)-[:PART_OF]->(:Document)-[:SENT_IN|ACCEPTED_IN]->(a:Message)-[l:BY]->(b)
+   WHERE a.at <= $asOf RETURN a, l, b`,
+  `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d})
+   MATCH (k)-[:REQUIRES]->(a:Condition)-[l:SATISFIED_BY|FAILED_BY]->(b:Message) WHERE b.at <= $asOf RETURN a, l, b`,
+  `MATCH (a:PriceApproval)-[l:FOR]->(b:Deliverable {id: $d})
+   MATCH (a)-[:FROM]->(m:Message) WHERE m.at <= $asOf RETURN a, l, b`,
+  `MATCH (a:PriceApproval)-[:FOR]->(:Deliverable {id: $d})
+   MATCH (a)-[l:FROM]->(b:Message) WHERE b.at <= $asOf RETURN a, l, b`,
+  `MATCH (pa:PriceApproval)-[:FOR]->(:Deliverable {id: $d})
+   MATCH (pa)-[:FROM]->(a:Message)-[l:BY]->(b) WHERE a.at <= $asOf RETURN a, l, b`,
 ].join("\nUNION ALL\n");
+
+/** With no moment given: the whole neighbourhood. */
+const ALWAYS = "9999-12-31T23:59:59Z";
 
 type Entity = { labels: string[]; properties: Record<string, unknown> };
 
@@ -85,8 +105,8 @@ function nodeOf(e: Entity): EvidenceNode {
   return { id, kind, label };
 }
 
-export function evidenceGraph(store: Store, deliverableId: string): EvidenceGraph {
-  const g = store.graph(NEIGHBOURHOOD, { d: deliverableId });
+export function evidenceGraph(store: Store, deliverableId: string, asOf: string = ALWAYS): EvidenceGraph {
+  const g = store.graph(NEIGHBOURHOOD, { d: deliverableId, asOf: dt(asOf) });
   // Links name their ends by element id; the page and the what-if use stable ids.
   const stableId = new Map(g.nodes.map((n) => [n.elementId, n.properties.id as string]));
   const nodes = g.nodes.map((n) => nodeOf(n));

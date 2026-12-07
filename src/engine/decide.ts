@@ -4,11 +4,14 @@
 // authorisation -> recommendation.
 //
 // The one rule that never bends: CHARGE only for PRICED or NEW_WORK_AFFIRMED,
-// with an approved price, and status FOUND. Missing evidence is never a
-// reason to charge.
+// with an approved price that fits the line (the work the client named, at
+// the price the client approved), and status FOUND. Missing evidence is never
+// a reason to charge.
 import { day } from "../graph/time.ts";
+import { approvalMisfit } from "./text.ts";
 import {
   AUTHORITY_RANK,
+  type ApprovalMisfit,
   type AuthorisedKind,
   type CommittedVerdict,
   type DecisiveLink,
@@ -195,7 +198,14 @@ export function decide(b: EvidenceBundle): Verdict {
   let authorised: Verdict["authorised"] = { kind: "NOT_NEEDED" };
   if (verdict === "PRICED" || verdict === "NEW_WORK_AFFIRMED" || verdict === "NONE_FOUND") {
     const policy = b.policies.find((p) => p.kinds.includes(line.changeKind) && line.hours <= p.maxHours);
-    const approved = b.approvals.find((a) => a.state === "approved" && a.at <= b.asOf);
+    // An approval counts only for the work the client named, at the price the
+    // client approved; another approval for the same item is shown, not used.
+    const approvedNow = b.approvals.filter((a) => a.state === "approved" && a.at <= b.asOf);
+    const approved = approvedNow.find((a) => approvalMisfit(line.text, a) === null);
+    const misfits: ApprovalMisfit[] = approvedNow.flatMap((a) => {
+      const m = approvalMisfit(line.text, a);
+      return m ? [{ approval: a, ...m }] : [];
+    });
     const pending = b.approvals.find((a) => a.state === "pending" || a.at > b.asOf);
     if (verdict === "NONE_FOUND" && policy) {
       rules.push("A1-policy");
@@ -208,6 +218,9 @@ export function decide(b: EvidenceBundle): Verdict {
     } else if (approved) {
       rules.push("A2-price-approved");
       authorised = { kind: "PRICE_APPROVED", ref: approved.id, approval: approved };
+    } else if (misfits.length > 0) {
+      rules.push(misfits[0]!.kind === "price" ? "A5-approval-other-price" : "A5-approval-other-work");
+      authorised = { kind: "APPROVAL_MISMATCH", ref: misfits[0]!.approval.id, misfit: misfits[0]! };
     } else if (pending) {
       rules.push("A3-price-pending");
       authorised = { kind: "PRICE_APPROVAL_PENDING", ref: pending.id };
@@ -230,7 +243,15 @@ export function decide(b: EvidenceBundle): Verdict {
   }
 
   if (recommendation === "ASK" && !question) {
-    if (verdict === "NEW_WORK_AFFIRMED" && authorised.kind === "PRICE_APPROVAL_PENDING") {
+    const misfit = authorised.misfit;
+    if (verdict === "NEW_WORK_AFFIRMED" && misfit) {
+      const a = misfit.approval;
+      const approvedFor = `The client approved ${a.currency} ${a.amount} for ${quoted(a.work)}${a.messageId ? ` (${a.messageId})` : ""}`;
+      question =
+        misfit.kind === "price" && misfit.stated
+          ? `${approvedFor}, but this line says ${misfit.stated.currency} ${misfit.stated.amount}. Which price stands?`
+          : `${approvedFor}. Does that cover ${quoted(line.text)}? If not, quote it first.`;
+    } else if (verdict === "NEW_WORK_AFFIRMED" && authorised.kind === "PRICE_APPROVAL_PENDING") {
       question = `This is new work. Has the client approved the price for ${quoted(line.text)}?`;
     } else if (verdict === "NEW_WORK_AFFIRMED") {
       question = `This is new work with no approved price. Quote it to the client first?`;

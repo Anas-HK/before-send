@@ -119,6 +119,13 @@ describe("HTTP API", () => {
     expect(r.body.error).toContain("Write the line's text");
   });
 
+  it("a check as of an earlier moment draws only what had been said by then", async () => {
+    const r = await get("/api/quotes/Q-DEMO/check?asOf=2026-06-10T10:02:00Z");
+    const ids = r.body.verdicts[1].graph.nodes.map((n: any) => n.id);
+    expect(ids).not.toContain("PA-LIST");
+    expect(ids).not.toContain("M-1002");
+  });
+
   it("check and what-if accept an as-of moment from the timeline", async () => {
     const check = await get("/api/quotes/Q-DEMO/check?asOf=2026-09-19T23:59:00Z");
     expect(check.body.asOf).toBe("2026-09-19T23:59:00Z");
@@ -223,6 +230,21 @@ describe("MCP endpoint", () => {
     const client = await mcpClient();
     const r = toolJson(await client.callTool({ name: "explain_line", arguments: { quoteId: "Q-DEMO", line: 3 } }));
     expect(r.whereItStands.summary).toBe("Sam Ortiz wrote last, on 1 Oct 2026; no reply from the client yet.");
+    await client.close();
+  });
+
+  it("check_line never charges other work on the listing-editing approval", async () => {
+    const client = await mcpClient();
+    for (const text of ["Permanently delete the Google listing", "Publish edits to the Google listing for USD 2500"]) {
+      const r = toolJson(
+        await client.callTool({
+          name: "check_line",
+          arguments: { quoteId: "Q-DEMO", text, changeKind: "new_feature", touchesOutsideSystem: true },
+        }),
+      );
+      expect(r.recommendation, text).toBe("ASK");
+      expect(r.approvalNotFitting.source, text).toBe("M-1002");
+    }
     await client.close();
   });
 

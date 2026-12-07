@@ -40,7 +40,9 @@ existing:
 - an `ACCEPTED_IN` link counts only if it points to the client's own message (status CLIENT, from
   the client side), and only for an agreement the agency really sent (its `SENT_IN` message is a
   sent agency message, not a draft);
-- a price approval counts only if it is quoted from the client's own message;
+- a price approval counts only if it is quoted from the client's own message, and only for the
+  work it names in the client's words (`work: "listing editing"`, which must appear in the quoted
+  approval) at the price it names;
 - a condition is met or ruled out only by a real message from the side that can settle it, recorded
   on the condition (`by: client` for "the client approved the SMS quote (Q-3)"); drafts and internal notes never
   settle anything;
@@ -69,11 +71,18 @@ accepted change on or before the quote date.
 | T9 | nothing | none found | ASK |
 
 Then authorisation, only for new work or nothing found: a standing policy that covers the line
-(small design tweaks under a time limit, for example), an approved price, a pending price, or an
-owner ruling.
+(small design tweaks under a time limit, for example), an approved price that fits the line, an
+approval for the same item that does not fit it (A5), a pending price, or an owner ruling.
 
-**CHARGE** needs priced or affirmed new work, an approved price, and a found status. A property test
-runs 2,000 random cases and checks that CHARGE never appears otherwise.
+An approval fits a line when every word of the approved work appears in the line in some form
+("listing editing" fits "publish edits to the Google listing") and, if the line states a price, the
+price is the approved one. An approval that does not fit is never used to charge: the answer is ASK,
+the question names the approval, and the page shows it for comparison ("Permanently delete the
+Google listing" against "listing editing"; "for USD 2500" against USD 250).
+
+**CHARGE** needs priced or affirmed new work, an approved price that fits the line, and a found
+status. A property test runs 2,000 random cases, including approvals for other work and lines that
+state another price, and checks that CHARGE never appears otherwise.
 
 ## 4. What-if
 
@@ -87,9 +96,9 @@ function. The explanation is built from the two results and the kind of link rem
   authorisation by policy above), but the demo store holds no superseding change orders and no
   policies, so the step that reads evidence from the graph does not look for them yet. On the demo
   store they never fire.
-- **A price approval applies to an item and a kind of change** (for example, new features on the
-  listing panel), not to one quote line or one amount. A second quote line of the same kind on the
-  same item would find the same approval.
+- **Matching an approval's work is a word check**, not an understanding of the work: a line that
+  describes the approved work in quite different words gets ASK (never CHARGE), and a quote line
+  with no stated price takes the approved price as its price.
 
 ## 6. Store rules
 

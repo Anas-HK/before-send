@@ -179,13 +179,14 @@ function approvalsFor(store: Store, deliverableId: string, line: QuoteLineIn, as
       `MATCH (pa:PriceApproval)-[fr:FOR]->(:Deliverable {id: $d})
        MATCH (pa)-[:FROM]->(m:Message)-[:BY]->(p:Party)
        WHERE m.at <= $asOf AND $kind IN pa.covers AND m.status = 'CLIENT' AND p.side = 'client'
-       RETURN pa.id AS id, pa.amount AS amount, pa.currency AS currency, pa.quote AS quote,
+       RETURN pa.id AS id, pa.work AS work, pa.amount AS amount, pa.currency AS currency, pa.quote AS quote,
               fr.id AS link, m.id AS messageId, m.at AS at, p.name AS speaker`,
       { d: deliverableId, asOf: dt(asOf), kind: line.changeKind },
     )
     .map((r) => ({
       id: r.id as string,
       state: "approved" as const,
+      work: (r.work as string | null) ?? "",
       amount: Number(r.amount),
       currency: r.currency as string,
       at: iso(r.at),

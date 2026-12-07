@@ -57,3 +57,13 @@ test("a what-if runs as of the chosen moment", async ({ page }) => {
   await expect(page.getByTestId("what-if-result")).toContainText("Without that link this line is ASK");
   await expect(page.getByTestId("verdict-2")).toContainText("ASK");
 });
+
+test("on a phone-width screen nothing runs past the right edge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByTestId("verdict-1")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+  await expect(page.getByTestId("as-of-quote-date")).toBeInViewport();
+});

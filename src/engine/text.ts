@@ -81,3 +81,63 @@ export function aliasCovers(aliasText: string, lineText: string): boolean {
   const need = significantWords(aliasText);
   return need.length > 0 && overlap(aliasText, lineText) === need.length;
 }
+
+/**
+ * A crude English stem, so "editing", "edits" and "edit" compare equal. Used
+ * only to compare the work a client approved with a quote line's words.
+ */
+export function stem(word: string): string {
+  let s = word;
+  for (const suffix of ["ings", "ing", "ies", "es", "ed", "s"]) {
+    if (s.length > suffix.length + 2 && s.endsWith(suffix)) {
+      s = suffix === "ies" ? `${s.slice(0, -3)}y` : s.slice(0, -suffix.length);
+      break;
+    }
+  }
+  return s.length > 3 && s.endsWith("e") ? s.slice(0, -1) : s;
+}
+
+/**
+ * True when the line describes the work the client approved: every word of
+ * the approved work ("listing editing") appears in the line in some form
+ * ("publish edits to the Google listing"). An approval that names no work
+ * covers nothing.
+ */
+export function coversWork(work: string, lineText: string): boolean {
+  const need = significantWords(work).map(stem);
+  const have = significantWords(lineText).map(stem);
+  return need.length > 0 && need.every((w) => have.some((h) => sameWord(w, h)));
+}
+
+const CURRENCY: Record<string, string> = { $: "USD", "€": "EUR", "£": "GBP" };
+const AMOUNT = String.raw`(\d[\d,]*(?:\.\d+)?)`;
+const PRICE = new RegExp(
+  String.raw`\b(USD|EUR|GBP)\s*${AMOUNT}|${AMOUNT}\s*(USD|EUR|GBP)\b|([$€£])\s*${AMOUNT}`,
+  "i",
+);
+
+/** A price written in the line ("USD 2500", "$250", "250 EUR"), or null. Hours are not a price. */
+export function statedPrice(text: string): { currency: string; amount: number } | null {
+  const m = PRICE.exec(text);
+  if (!m) return null;
+  const [, codeA, amountA, amountB, codeB, symbol, amountC] = m;
+  const currency = (codeA ?? codeB)?.toUpperCase() ?? CURRENCY[symbol!]!;
+  const amount = Number((amountA ?? amountB ?? amountC)!.replace(/,/g, ""));
+  return { currency, amount };
+}
+
+/**
+ * Whether an approval fits a line: it must name the line's work, and if the
+ * line states a price, it must be the approved one. null means it fits.
+ */
+export function approvalMisfit(
+  lineText: string,
+  approval: { work: string; amount: number; currency: string },
+): { kind: "work" } | { kind: "price"; stated: { currency: string; amount: number } } | null {
+  if (!coversWork(approval.work, lineText)) return { kind: "work" };
+  const stated = statedPrice(lineText);
+  if (stated && (stated.currency !== approval.currency || stated.amount !== approval.amount)) {
+    return { kind: "price", stated };
+  }
+  return null;
+}

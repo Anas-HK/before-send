@@ -358,6 +358,10 @@ body {
   max-width: 40ch;
 }
 
+.pane__compare {
+  margin-top: 14px;
+}
+
 /* Where a question stands: the replies after the deciding message */
 .stands {
   margin-top: 14px;
@@ -590,6 +594,7 @@ body {
 }
 .timeline__nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .timeline__body {
@@ -782,6 +787,39 @@ body {
   }
   .masthead {
     flex-wrap: wrap;
+  }
+}
+
+/* Phone widths: tighter margins, and nothing wider than the screen. */
+@media (max-width: 600px) {
+  .app {
+    padding: 12px 12px 20px;
+  }
+  .timeline {
+    padding: 10px 12px;
+  }
+  .timeline__legend {
+    margin-left: 0;
+  }
+  .sheet__head,
+  .try {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .pane {
+    padding: 16px 14px 20px;
+  }
+  .line__button {
+    padding: 14px 12px 16px 10px;
+    gap: 10px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+  }
+  .dot--selected {
+    width: 14px;
+    height: 14px;
   }
 }
 

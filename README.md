@@ -97,7 +97,9 @@ start.
 5. **Try a line of your own.** Under the quote, type any line, or pick an example. "Spacing fixes
    on the Design v4 screens" reaches the same July promise through another name (NO CHARGE). "Online
    booking page" matches no name in the history, so the checker asks which item it is instead of
-   guessing.
+   guessing. The client's USD 250 approval is only for "listing editing": "Permanently delete the
+   Google listing", or listing edits "for USD 2500", get ASK with that approval shown for comparison,
+   never CHARGE.
 
 ![Removing the "new dashboard" name link turns line 1 into ASK, with the reason](docs/screenshot-what-if.png)
 
@@ -259,7 +261,7 @@ stable `id` property; the decision rules are in [docs/design.md](docs/design.md)
 | --- | --- |
 | The 88 messages of the fictional project | [data/story/messages.jsonl](data/story/messages.jsonl) |
 | Names, commitments, the agreement, conditions, approvals, the quote | [data/story/facts.json](data/story/facts.json) |
-| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `c12e20580f7d` in [data/STORE_SHA](data/STORE_SHA) |
+| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `de556895e7db` in [data/STORE_SHA](data/STORE_SHA) |
 | The working copy `npm start` uses | `.tmp/demo-*` (created on start, not committed) |
 | Edge-removal and agent-comparison results | [results](results) |
 | The agent runs, sanitized | [eval/runs](eval/runs) |
@@ -330,8 +332,10 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 - `@relate/relate` 1.5.0 exposes no `close()`, so a store is released only when its process exits.
 - The browser build has no MCP endpoint or terminal checker (those need `npm start`), and its what-if
   restores the link instead of rolling back a transaction, as described above.
-- A price approval applies to an item and a kind of change, not to a particular feature: a new line
-  of the same kind on the same item reuses it.
+- A price approval counts only for the work the client named ("listing editing") and, when a line
+  states a price, only for the approved price. Matching the work is a word check (every word of the
+  approved work must appear in the line, in any form), so a line that describes the same work in
+  quite different words gets ASK, never CHARGE.
 - The server answers only requests addressed to `127.0.0.1` or `localhost`, and Reset needs a
   header the page sends, so another website open in the same browser cannot drive it.
 

@@ -63,7 +63,9 @@ function bundle(p: Partial<EvidenceBundle> = {}): EvidenceBundle {
   };
 }
 
-const approved: ApprovalIn = { id: "PA-1", state: "approved", amount: 250, currency: "USD", at: "2026-10-02T10:00:00Z", linkId: "FOR-PA-1" };
+// The test line is "Do the thing": this approval names that work.
+const approved: ApprovalIn = { id: "PA-1", state: "approved", work: "thing", amount: 250, currency: "USD", at: "2026-10-02T10:00:00Z", linkId: "FOR-PA-1", messageId: "M-PA" };
+const approvedOtherWork: ApprovalIn = { ...approved, id: "PA-3", work: "listing editing", linkId: "FOR-PA-3" };
 const pending: ApprovalIn = { ...approved, id: "PA-2", state: "pending", linkId: "FOR-PA-2" };
 const smallTweaks: PolicyIn = { id: "POL-1", text: "small tweaks free", maxHours: 2, kinds: ["design_tweak"], linkId: "GOVERNS-POL-1" };
 
@@ -170,6 +172,22 @@ describe("decision table", () => {
     it("approved price -> CHARGE", () => {
       const v = decide(bundle({ line: crossing, evidence: [clause()], approvals: [approved] }));
       expect(v).toMatchObject({ recommendation: "CHARGE", status: "FOUND" });
+    });
+    it("an approval for other work on the same item -> ASK, naming that approval", () => {
+      const v = decide(bundle({ line: crossing, evidence: [clause()], approvals: [approvedOtherWork] }));
+      expect(v).toMatchObject({ recommendation: "ASK", authorised: { kind: "APPROVAL_MISMATCH" } });
+      expect(v.rulesFired).toContain("A5-approval-other-work");
+      expect(v.question).toBe('The client approved USD 250 for "listing editing" (M-PA). Does that cover "Do the thing"? If not, quote it first.');
+    });
+    it("the approved work at another price -> ASK which price stands", () => {
+      const v = decide(bundle({ line: { ...crossing, text: "Do the thing for USD 2,500" }, evidence: [clause()], approvals: [approved] }));
+      expect(v.recommendation).toBe("ASK");
+      expect(v.rulesFired).toContain("A5-approval-other-price");
+      expect(v.question).toBe('The client approved USD 250 for "thing" (M-PA), but this line says USD 2500. Which price stands?');
+    });
+    it("the approved work at the approved price -> CHARGE", () => {
+      const v = decide(bundle({ line: { ...crossing, text: "Do the thing for $250" }, evidence: [clause()], approvals: [approved] }));
+      expect(v.recommendation).toBe("CHARGE");
     });
     it("an approval dated after the check date counts as pending", () => {
       const v = decide(bundle({ line: crossing, evidence: [clause()], approvals: [approved], asOf: "2026-09-01T00:00:00Z" }));
@@ -354,10 +372,15 @@ describe("property: CHARGE needs priced or affirmed new work, an approved price,
         }),
       );
       const b = bundle({
-        line: line({ changeKind: pick(KINDS), touches: r() < 0.5 ? ["write_external"] : [], hours: 1 + Math.floor(r() * 10) }),
+        line: line({
+          text: pick(["Do the thing", "Do the thing", "Do the thing for USD 250", "Do the thing for USD 2500"]),
+          changeKind: pick(KINDS),
+          touches: r() < 0.5 ? ["write_external"] : [],
+          hours: 1 + Math.floor(r() * 10),
+        }),
         resolution: r() < 0.85 ? ONE : { kind: "none", candidates: [] },
         evidence,
-        approvals: r() < 0.5 ? [pick([approved, pending])] : [],
+        approvals: r() < 0.5 ? [pick([approved, approved, approvedOtherWork, pending])] : [],
         policies: r() < 0.3 ? [smallTweaks] : [],
       });
       const v = decide(b);
@@ -370,6 +393,12 @@ describe("property: CHARGE needs priced or affirmed new work, an approved price,
         // Something the client accepted must stand behind every charge.
         const accepted = v.committed.supporting.some((e) => e.authority === "CLIENT_ACCEPTED");
         expect(accepted).toBe(true);
+        // And, unless a priced change order is the approval, an approval that fits the line:
+        // the work the client named, at the price the client approved.
+        if (v.committed.verdict === "NEW_WORK_AFFIRMED") {
+          expect(v.authorised.approval?.work).toBe("thing");
+          expect(b.line.text).not.toContain("2500");
+        }
       }
     }
     // The property must not hold vacuously: the generator produces all three answers.

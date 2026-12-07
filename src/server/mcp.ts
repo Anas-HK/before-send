@@ -47,6 +47,18 @@ function summary(v: Verdict) {
     priceApproval: v.authorised.approval
       ? { quote: v.authorised.approval.quote, source: v.authorised.approval.messageId, date: v.authorised.approval.at.slice(0, 10) }
       : null,
+    // An approval for the same item that does not fit this line: shown for comparison, never used to charge.
+    approvalNotFitting: v.authorised.misfit
+      ? {
+          quote: v.authorised.misfit.approval.quote,
+          source: v.authorised.misfit.approval.messageId,
+          work: v.authorised.misfit.approval.work,
+          why:
+            v.authorised.misfit.kind === "price"
+              ? `the line states ${v.authorised.misfit.stated?.currency} ${v.authorised.misfit.stated?.amount}; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
+              : `the approval is for "${v.authorised.misfit.approval.work}", not this line's work`,
+        }
+      : null,
     question: v.question ?? null,
     decisiveLinks: v.decisiveLinks,
   };
@@ -152,7 +164,7 @@ export function buildMcpServer(getStore: () => Store): McpServer {
       const store = getStore();
       const c = checkQuote(store, quoteId, { line });
       const v = c.verdicts[0]!;
-      const graph = v.resolution.kind === "one" ? evidenceGraph(store, v.resolution.deliverableId) : null;
+      const graph = v.resolution.kind === "one" ? evidenceGraph(store, v.resolution.deliverableId, c.asOf) : null;
       return json({
         ...summary(v),
         rulesFired: v.rulesFired,

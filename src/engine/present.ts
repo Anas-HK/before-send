@@ -11,7 +11,7 @@ export type PresentedVerdict = Verdict & { graph: EvidenceGraph | null; whereItS
 export function present(store: Store, v: Verdict, asOf: string): PresentedVerdict {
   return {
     ...v,
-    graph: v.resolution.kind === "one" ? evidenceGraph(store, v.resolution.deliverableId) : null,
+    graph: v.resolution.kind === "one" ? evidenceGraph(store, v.resolution.deliverableId, asOf) : null,
     whereItStands: whereItStands(store, v, asOf),
   };
 }

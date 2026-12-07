@@ -42,3 +42,26 @@ export function ApprovalLetter({ v }: { v: Verdict }) {
     </figure>
   );
 }
+
+/** An approval for the same item that does not fit the line: shown so the reader can compare, never used to charge. */
+export function MisfitLetter({ v }: { v: Verdict }) {
+  const m = v.authorised.misfit;
+  if (!m) return null;
+  const a = m.approval;
+  return (
+    <figure className="letter letter--ASK" data-testid="approval-misfit">
+      <figcaption className="letter__from">
+        <span className="letter__id">{a.messageId}</span> {a.speaker}, price approved on{" "}
+        {new Date(a.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+      </figcaption>
+      <blockquote className="letter__text">
+        <mark>{a.quote}</mark>
+      </blockquote>
+      <p className="letter__note">
+        {m.kind === "price" && m.stated
+          ? `This line says ${m.stated.currency} ${m.stated.amount}; the client approved ${a.currency} ${a.amount}.`
+          : `This approval is for "${a.work}", not for this line's work.`}
+      </p>
+    </figure>
+  );
+}

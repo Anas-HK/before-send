@@ -235,6 +235,7 @@
   "approvals": [
     {
       "id": "PA-LIST",
+      "work": "listing editing",
       "deliverable": "D-LIST",
       "covers": [
         "new_feature"

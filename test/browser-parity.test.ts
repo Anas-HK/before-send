@@ -64,8 +64,13 @@ describe("the browser build (Relate compiled to WebAssembly)", () => {
     expect(whereItStands(web, checkQuote(web, "Q-DEMO").verdicts[2]!, "2026-10-05T10:00:00Z")?.messages.length).toBe(3);
   });
 
-  it("draws the same evidence graph for every line's item", () => {
-    for (const item of ["D-DASH", "D-LIST", "D-WA"]) expect(evidenceGraph(web, item)).toEqual(evidenceGraph(node, item));
+  it("draws the same evidence graph for every line's item, at every moment on the timeline", () => {
+    for (const item of ["D-DASH", "D-LIST", "D-WA"]) {
+      expect(evidenceGraph(web, item)).toEqual(evidenceGraph(node, item));
+      for (const e of quoteTimeline(node, "Q-DEMO").events) {
+        expect(evidenceGraph(web, item, e.at), `${item} ${e.at}`).toEqual(evidenceGraph(node, item, e.at));
+      }
+    }
   });
 
   it("gives the same what-if for every link around every line, and puts the graph back each time", () => {

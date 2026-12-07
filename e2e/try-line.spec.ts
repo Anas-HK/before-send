@@ -44,3 +44,24 @@ test("a line of your own follows the timeline", async ({ page }) => {
   await page.getByTestId("as-of-quote-date").click();
   await expect(page.getByTestId("verdict-try")).toHaveText("NO CHARGE");
 });
+
+test("other work on the listing is not charged on the editing approval: ASK, with the approval shown", async ({ page }) => {
+  await page.getByTestId("try-text").fill("Permanently delete the Google listing");
+  await page.getByTestId("try-kind").selectOption("new_feature");
+  await page.getByTestId("try-touches").check();
+  await page.getByTestId("try-check").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await page.getByTestId("try-result").click();
+  const misfit = page.getByTestId("approval-misfit");
+  await expect(misfit).toContainText("Approved, go ahead with the listing editing for USD 250.");
+  await expect(misfit).toContainText('This approval is for "listing editing", not for this line\'s work.');
+});
+
+test("the approved work at another price is a question, not a charge", async ({ page }) => {
+  await page.getByTestId("try-text").fill("Publish edits to the Google listing for USD 2500");
+  await page.getByTestId("try-kind").selectOption("new_feature");
+  await page.getByTestId("try-touches").check();
+  await page.getByTestId("try-check").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await expect(page.getByTestId("try-result")).toContainText("but this line says USD 2500. Which price stands?");
+});

@@ -54,6 +54,8 @@ export interface FactsIn {
   commitments: CommitmentIn[];
   approvals?: {
     id: string;
+    /** The work approved, in the client's words; must appear in the quote. */
+    work: string;
     deliverable: string;
     covers: string[];
     amount: number;
@@ -242,7 +244,7 @@ export function seedStore(store: Store, source: { messages: MessageIn[]; facts: 
   store.run(
     `UNWIND $rows AS a
      MATCH (d:Deliverable {id: a.deliverable}), (m:Message {id: a.source})
-     CREATE (pa:PriceApproval {id: a.id, covers: a.covers, amount: a.amount, currency: a.currency, quote: a.quote})
+     CREATE (pa:PriceApproval {id: a.id, work: a.work, covers: a.covers, amount: a.amount, currency: a.currency, quote: a.quote})
      CREATE (pa)-[:FOR {id: a.link}]->(d)
      CREATE (pa)-[:FROM {id: 'FROM-' + a.id, quoteStart: a.quoteStart, quoteEnd: a.quoteEnd}]->(m)`,
     { rows: approvalRows },

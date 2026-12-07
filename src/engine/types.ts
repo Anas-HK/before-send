@@ -105,6 +105,8 @@ export interface PolicyIn {
 export interface ApprovalIn {
   id: string;
   state: "approved" | "pending";
+  /** The work the client approved, in the client's own words, e.g. "listing editing". */
+  work: string;
   amount: number;
   currency: string;
   at: string;
@@ -136,7 +138,16 @@ export type AuthorisedKind =
   | "POLICY"
   | "PRICE_APPROVED"
   | "PRICE_APPROVAL_PENDING"
+  | "APPROVAL_MISMATCH"
   | "OWNER_RULING_NEEDED";
+
+/** An approval for the item that does not fit the line: other work, or another price. */
+export interface ApprovalMisfit {
+  approval: ApprovalIn;
+  kind: "work" | "price";
+  /** The price the line states, when it differs from the approved one. */
+  stated?: { currency: string; amount: number };
+}
 
 export interface EvidenceNode {
   id: string;
@@ -178,7 +189,7 @@ export interface Verdict {
     overridden: Ev[];
     outOfScope: Ev[];
   };
-  authorised: { kind: AuthorisedKind; ref?: string; approval?: ApprovalIn };
+  authorised: { kind: AuthorisedKind; ref?: string; approval?: ApprovalIn; misfit?: ApprovalMisfit };
   question?: string;
   rulesFired: string[];
   decisiveLinks: DecisiveLink[];
