@@ -98,6 +98,21 @@ describe("HTTP API", () => {
     expect(r.body.error).toContain('No quote "NOPE"');
   });
 
+  it("check-line checks a line of your own against the quote's graph, with its evidence graph", async () => {
+    const r = await get(
+      "/api/quotes/Q-DEMO/check-line?text=" + encodeURIComponent("Spacing fixes on the Design v4 screens") + "&kind=design_tweak",
+    );
+    expect(r.status).toBe(200);
+    expect(r.body.recommendation).toBe("NO_CHARGE");
+    expect(r.body.graph.links.map((l: any) => l.id)).toContain("NAMES-design-v4");
+  });
+
+  it("check-line refuses a line it cannot check with a plain 400", async () => {
+    const r = await get("/api/quotes/Q-DEMO/check-line?text=&kind=design_tweak");
+    expect(r.status).toBe(400);
+    expect(r.body.error).toContain("Write the line's text");
+  });
+
   it("check and what-if accept an as-of moment from the timeline", async () => {
     const check = await get("/api/quotes/Q-DEMO/check?asOf=2026-09-19T23:59:00Z");
     expect(check.body.asOf).toBe("2026-09-19T23:59:00Z");
@@ -183,6 +198,19 @@ describe("MCP endpoint", () => {
     expect(out.lines[0].evidence[0]).toMatchObject({ quote: "tweaks to the final design are on us", source: "M-0712" });
     expect(out.lines[2].question).toBe("Has the client approved Q-3?");
     await c.close();
+  });
+
+  it("check_line checks a line of your own", async () => {
+    const client = await mcpClient();
+    const r = toolJson(
+      await client.callTool({
+        name: "check_line",
+        arguments: { quoteId: "Q-DEMO", text: "Let staff edit the Google listing hours", changeKind: "new_feature", touchesOutsideSystem: true },
+      }),
+    );
+    expect(r.recommendation).toBe("CHARGE");
+    expect(r.priceApproval.source).toBe("M-1002");
+    await client.close();
   });
 
   it("what_if_without rolls back", async () => {

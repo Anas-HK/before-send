@@ -1,0 +1,46 @@
+// "Try a line of your own": any line, checked against the same graph and
+// rules as the quote's lines, with its evidence in the right-hand pane.
+import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page, request }) => {
+  const r = await request.post("/api/reset", { headers: { "x-before-send": "1" } });
+  expect(r.ok()).toBe(true);
+  await page.goto("/");
+  await expect(page.getByTestId("verdict-1")).toBeVisible();
+});
+
+test("the Design v4 example is NO CHARGE, decided by the July promise", async ({ page }) => {
+  await page.getByRole("button", { name: "Spacing fixes on the Design v4 screens" }).click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("NO CHARGE");
+  await page.getByTestId("try-result").click();
+  const evidence = page.getByTestId("evidence");
+  await expect(evidence).toContainText('The line uses the name "Design v4", which the project history links to Clinic dashboard.');
+  await expect(evidence.locator("mark").first()).toHaveText("tweaks to the final design are on us");
+  await expect(evidence).toContainText("What-if works on the quote's own lines");
+  await expect(page.getByTestId("try-result")).toBeInViewport();
+  await expect(evidence).toHaveAttribute("aria-label", "Evidence for your line");
+});
+
+test("a typed line no name in the history matches is ASK, with the question", async ({ page }) => {
+  await page.getByTestId("try-text").fill("Online booking page");
+  await page.getByTestId("try-kind").selectOption("new_feature");
+  await page.getByTestId("try-check").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await expect(page.getByTestId("try-result")).toContainText("Nothing in the project history names it");
+});
+
+test("work that writes to an outside system the client paid for is CHARGE", async ({ page }) => {
+  await page.getByRole("button", { name: "Let staff edit the Google listing hours" }).click();
+  await expect(page.getByTestId("try-touches")).toBeChecked();
+  await expect(page.getByTestId("verdict-try")).toHaveText("CHARGE");
+  await expect(page.getByTestId("try-result")).toContainText("USD 250");
+});
+
+test("a line of your own follows the timeline", async ({ page }) => {
+  await page.getByRole("button", { name: "Spacing fixes on the Design v4 screens" }).click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("NO CHARGE");
+  await page.getByTestId("moment-2026-07-10").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await page.getByTestId("as-of-quote-date").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("NO CHARGE");
+});

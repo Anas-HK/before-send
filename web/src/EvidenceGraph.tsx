@@ -201,7 +201,7 @@ export function EvidenceGraph({ graph, verdict, removedLinkId }: Props) {
       };
 
       const elements: cytoscape.ElementDefinition[] = [
-        node("__line", `Line ${verdict.n}`, "Line"),
+        node("__line", verdict.n === 0 ? "Your line" : `Line ${verdict.n}`, "Line"),
         ...graph.nodes.filter((n) => visible.has(n.id)).map((n) => node(n.id, n.label, n.kind)),
         ...via.map((v) => ({
           data: { id: `MATCH-${v.aliasId}`, source: "__line", target: v.aliasId, label: VERB.MATCHES },

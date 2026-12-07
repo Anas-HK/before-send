@@ -36,10 +36,10 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
   }, [whatIf]);
 
   return (
-    <section className="pane" aria-label={`Evidence for line ${v.n}`} data-testid="evidence">
+    <section className="pane" aria-label={v.n === 0 ? "Evidence for your line" : `Evidence for line ${v.n}`} data-testid="evidence">
       <header className="pane__head">
         <h2 className="pane__title">
-          Line {v.n}: {v.text}
+          {v.n === 0 ? "Your line" : `Line ${v.n}`}: {v.text}
         </h2>
         <p className="pane__match">{matchSentence(shown)}</p>
         {whatIf && (
@@ -91,7 +91,11 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
         </div>
       )}
 
-      {v.decisiveLinks.length > 0 && (
+      {v.n === 0 && (
+        <p className="pane__hint pane__block">What-if works on the quote's own lines; pick line 1, 2 or 3 to try it.</p>
+      )}
+
+      {v.n !== 0 && v.decisiveLinks.length > 0 && (
         <div className="pane__block">
           <h3>What if a link were missing?</h3>
           <p className="pane__hint">

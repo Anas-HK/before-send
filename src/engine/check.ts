@@ -57,6 +57,40 @@ export function checkLine(store: Store, line: QuoteLineIn, asOf: string): Verdic
   return decide({ line, asOf, resolution, ...gathered });
 }
 
+export interface CustomLineInput {
+  text: string;
+  changeKind: string;
+  hours?: number;
+  /** Capabilities the work touches, e.g. ["write_external"] for work that writes to an outside system. */
+  touches?: string[];
+}
+
+const CHANGE_KINDS: readonly ChangeKind[] = ["design_tweak", "new_feature", "backend", "revision"];
+const CAPABILITIES = ["write_external"];
+
+/**
+ * Check a line of your own as if it were added to a quote: the same resolver,
+ * evidence and rules as the quote's own lines, as of the quote's date (or the
+ * moment given). Nothing is written to the graph.
+ */
+export function checkCustomLine(store: Store, quoteId: string, input: CustomLineInput, asOf?: string): Verdict {
+  const text = input.text.trim();
+  if (!text) throw new Error("Write the line's text, for example: Spacing fixes on the Design v4 screens.");
+  if (text.length > 200) throw new Error("Keep the line under 200 characters.");
+  if (!CHANGE_KINDS.includes(input.changeKind as ChangeKind)) {
+    throw new Error(`Change kind must be one of: ${CHANGE_KINDS.join(", ")}.`);
+  }
+  const touches = input.touches ?? [];
+  if (!touches.every((t) => CAPABILITIES.includes(t))) {
+    throw new Error(`The only capability a line can touch is ${CAPABILITIES.join(", ")}.`);
+  }
+  const hours = input.hours ?? 1;
+  if (!Number.isFinite(hours) || hours < 0 || hours > 1000) throw new Error("Hours must be a number from 0 to 1000.");
+  const at = asOf ?? loadQuote(store, quoteId).at;
+  dt(at);
+  return checkLine(store, { id: `${quoteId}-TRY`, n: 0, text, changeKind: input.changeKind as ChangeKind, hours, touches }, at);
+}
+
 export function checkQuote(
   store: Store,
   quoteId: string,

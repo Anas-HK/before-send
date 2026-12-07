@@ -6,10 +6,10 @@ import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { browserStore } from "../../../src/graph/browser-store.ts";
 import { loadSnapshot, type Snapshot } from "../../../src/graph/snapshot.ts";
 import type { Store } from "../../../src/graph/store.ts";
-import { checkQuote, whatIfCheck } from "../../../src/engine/check.ts";
+import { checkCustomLine, checkQuote, whatIfCheck } from "../../../src/engine/check.ts";
 import { evidenceGraph } from "../../../src/engine/evidence-graph.ts";
 import { quoteTimeline } from "../../../src/engine/timeline.ts";
-import type { QuoteCheck, Timeline, WhatIf } from "../api.ts";
+import type { CustomLine, LineVerdict, QuoteCheck, Timeline, WhatIf } from "../api.ts";
 
 type Shipped = Snapshot & { storeSha: string };
 
@@ -47,6 +47,16 @@ export const browserApi = {
   },
   async whatIf(quoteId: string, linkId: string, asOf: string | null): Promise<WhatIf> {
     return whatIfCheck(await ready(), quoteId, linkId, asOf ? { asOf } : {});
+  },
+  async checkLine(quoteId: string, line: CustomLine, asOf: string | null): Promise<LineVerdict> {
+    const s = await ready();
+    const v = checkCustomLine(
+      s,
+      quoteId,
+      { text: line.text, changeKind: line.changeKind, touches: line.touchesOutside ? ["write_external"] : [] },
+      asOf ?? undefined,
+    );
+    return { ...v, graph: v.resolution.kind === "one" ? evidenceGraph(s, v.resolution.deliverableId) : null };
   },
   async reset(): Promise<{ ok: boolean }> {
     await ready();

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { QuoteCheck, Verdict, WhatIf } from "./api.ts";
 import { SAY, date, kind, reason, stampClass } from "./words.ts";
 
@@ -6,13 +7,15 @@ interface Props {
   selected: number;
   onSelect: (line: number) => void;
   whatIf: WhatIf | null;
+  /** Shown under the quote's lines: the box for trying a line of your own. */
+  children?: ReactNode;
 }
 
 function Stamp({ rec, extra = "" }: { rec: Verdict["recommendation"]; extra?: string }) {
   return <span className={`${stampClass(rec)} ${extra}`}>{SAY[rec]}</span>;
 }
 
-export function QuoteSheet({ check, selected, onSelect, whatIf }: Props) {
+export function QuoteSheet({ check, selected, onSelect, whatIf, children }: Props) {
   return (
     <section className="sheet" aria-label={`Draft quote ${check.quoteId}`}>
       <header className="sheet__head">
@@ -74,6 +77,7 @@ export function QuoteSheet({ check, selected, onSelect, whatIf }: Props) {
           );
         })}
       </ol>
+      {children}
     </section>
   );
 }

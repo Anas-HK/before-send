@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Store } from "../graph/store.ts";
 import { iso } from "../graph/time.ts";
-import { checkQuote, whatIfCheck } from "../engine/check.ts";
+import { checkCustomLine, checkQuote, whatIfCheck } from "../engine/check.ts";
 import { evidenceGraph } from "../engine/evidence-graph.ts";
 import { quoteTimeline } from "../engine/timeline.ts";
 import { ENGINE_VERSION, ROOT } from "../paths.ts";
@@ -72,6 +72,28 @@ export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } =
       });
     } catch (e) {
       fail(res, e, 404);
+    }
+  });
+
+  // A line of your own, checked against the same graph as the quote's lines.
+  // Read-only: nothing is written, so a GET is enough.
+  app.get("/api/quotes/:id/check-line", (req, res) => {
+    try {
+      const touches = typeof req.query.touches === "string" && req.query.touches ? req.query.touches.split(",") : [];
+      const v = checkCustomLine(
+        holder.current,
+        req.params.id,
+        {
+          text: String(req.query.text ?? ""),
+          changeKind: String(req.query.kind ?? ""),
+          ...(req.query.hours ? { hours: Number(req.query.hours) } : {}),
+          touches,
+        },
+        asOfParam(req).asOf,
+      );
+      res.json({ ...v, graph: v.resolution.kind === "one" ? evidenceGraph(holder.current, v.resolution.deliverableId) : null });
+    } catch (e) {
+      fail(res, e);
     }
   });
 

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, IN_BROWSER, type QuoteCheck, type Timeline as TimelineData, type WhatIf } from "./api.ts";
+import { api, IN_BROWSER, type CustomLine, type LineVerdict, type QuoteCheck, type Timeline as TimelineData, type WhatIf } from "./api.ts";
 import { EvidencePane } from "./EvidencePane.tsx";
 import { QuoteSheet } from "./QuoteSheet.tsx";
 import { Timeline } from "./Timeline.tsx";
+import { TryLine } from "./TryLine.tsx";
 
 const QUOTE = "Q-DEMO";
 
@@ -15,6 +16,11 @@ export function App() {
   const [selected, setSelected] = useState(1);
   const [whatIf, setWhatIf] = useState<WhatIf | null>(null);
   const [busyLink, setBusyLink] = useState<string | null>(null);
+  // A line of your own (shown as line 0 when selected).
+  const [customLine, setCustomLine] = useState<CustomLine | null>(null);
+  const [custom, setCustom] = useState<LineVerdict | null>(null);
+  const [customBusy, setCustomBusy] = useState(false);
+  const [customError, setCustomError] = useState<string | null>(null);
 
   const load = useCallback((at: string | null) => {
     setError(null);
@@ -41,10 +47,29 @@ export function App() {
     setWhatIf(null);
   };
 
+  const runCustom = (line: CustomLine, at: string | null) => {
+    setCustomBusy(true);
+    setCustomError(null);
+    api
+      .checkLine(QUOTE, line, at)
+      .then(setCustom)
+      .catch((e: Error) => {
+        setCustom(null);
+        setCustomError(e.message);
+      })
+      .finally(() => setCustomBusy(false));
+  };
+
+  const checkCustom = (line: CustomLine) => {
+    setCustomLine(line);
+    runCustom(line, asOf);
+  };
+
   const pickMoment = (at: string | null) => {
     setAsOf(at);
     setWhatIf(null);
     load(at);
+    if (customLine) runCustom(customLine, at);
   };
 
   const remove = (linkId: string) => {
@@ -59,6 +84,10 @@ export function App() {
   const reset = () => {
     setWhatIf(null);
     setAsOf(null);
+    setCustomLine(null);
+    setCustom(null);
+    setCustomError(null);
+    setSelected((n) => (n === 0 ? 1 : n));
     api
       .reset()
       .then(() => {
@@ -68,7 +97,8 @@ export function App() {
       .catch((e: Error) => setError(e.message));
   };
 
-  const v = check?.verdicts.find((x) => x.n === selected) ?? null;
+  const v =
+    selected === 0 && custom ? custom : (check?.verdicts.find((x) => x.n === (selected === 0 ? 1 : selected)) ?? null);
 
   return (
     <div className="app">
@@ -94,8 +124,26 @@ export function App() {
       {timeline && <Timeline timeline={timeline} asOf={asOf} onPick={pickMoment} />}
       {check && v && (
         <main className="desk">
-          <QuoteSheet check={check} selected={selected} onSelect={select} whatIf={whatIf} />
-          <EvidencePane v={v} whatIf={whatIf} busyLink={busyLink} onRemove={remove} onRestore={() => setWhatIf(null)} />
+          <QuoteSheet check={check} selected={selected} onSelect={select} whatIf={whatIf}>
+            <TryLine
+              result={custom}
+              selected={selected === 0}
+              busy={customBusy}
+              error={customError}
+              onCheck={(line) => {
+                checkCustom(line);
+                select(0);
+              }}
+              onSelect={() => select(0)}
+            />
+          </QuoteSheet>
+          <EvidencePane
+            v={v}
+            whatIf={v.n === 0 ? null : whatIf}
+            busyLink={busyLink}
+            onRemove={remove}
+            onRestore={() => setWhatIf(null)}
+          />
         </main>
       )}
       {check && (

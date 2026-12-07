@@ -34,6 +34,13 @@ async function json<T>(r: Response): Promise<T> {
 
 const asOfQuery = (asOf: string | null) => (asOf ? `asOf=${encodeURIComponent(asOf)}` : "");
 
+/** A line of your own: its text, its kind of change, and whether it writes to an outside system. */
+export interface CustomLine {
+  text: string;
+  changeKind: string;
+  touchesOutside: boolean;
+}
+
 /** The page served by `npm start`: the Node.js server's JSON API. */
 const serverApi = {
   check: (quoteId: string, asOf: string | null = null) =>
@@ -44,6 +51,12 @@ const serverApi = {
     fetch(
       `/api/quotes/${encodeURIComponent(quoteId)}/what-if?link=${encodeURIComponent(linkId)}&${asOfQuery(asOf)}`,
     ).then((r) => json<WhatIf>(r)),
+  checkLine: (quoteId: string, line: CustomLine, asOf: string | null = null) =>
+    fetch(
+      `/api/quotes/${encodeURIComponent(quoteId)}/check-line?text=${encodeURIComponent(line.text)}&kind=${encodeURIComponent(
+        line.changeKind,
+      )}${line.touchesOutside ? "&touches=write_external" : ""}&${asOfQuery(asOf)}`,
+    ).then((r) => json<LineVerdict>(r)),
   reset: () =>
     fetch("/api/reset", { method: "POST", headers: { "x-before-send": "1" } }).then((r) => json<{ ok: boolean }>(r)),
 };
@@ -58,6 +71,7 @@ export const api: typeof serverApi = IN_BROWSER
       check: (q, asOf = null) => inBrowser().then((b) => b.check(q, asOf)),
       timeline: (q) => inBrowser().then((b) => b.timeline(q)),
       whatIf: (q, link, asOf = null) => inBrowser().then((b) => b.whatIf(q, link, asOf)),
+      checkLine: (q, line, asOf = null) => inBrowser().then((b) => b.checkLine(q, line, asOf)),
       reset: () => inBrowser().then((b) => b.reset()),
     }
   : serverApi;

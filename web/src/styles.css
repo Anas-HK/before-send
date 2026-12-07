@@ -203,6 +203,91 @@ body {
   padding-top: 2px;
 }
 
+/* Try a line of your own */
+.try {
+  border-top: 2px solid var(--rule);
+  padding: 16px 22px 18px;
+}
+.try__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.try__hint {
+  margin: 2px 0 10px;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+.try__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.try__text,
+.try__kind {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--letter);
+  border: 1px solid #b9c4b4;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.try__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.try__touch {
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+.try__touch input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--ink);
+}
+.try__examples {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+}
+.try__example {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px dashed #9aa79a;
+  border-radius: 14px;
+  padding: 1px 10px;
+  cursor: pointer;
+}
+.try__example:hover {
+  background: var(--letter);
+}
+.try__error {
+  margin: 8px 0 0;
+  color: var(--removed);
+  font-size: 0.9rem;
+}
+.try__result {
+  margin-top: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+.try__result--selected {
+  background: var(--letter);
+  border-left: 5px solid var(--ink);
+}
+
 /* Verdict stamps: the one bold element */
 .stamp {
   display: inline-block;

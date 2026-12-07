@@ -54,3 +54,13 @@ test("Reset demo reloads the graph and the starting answers", async ({ page }) =
   await expect(page.getByTestId("verdict-2")).toHaveText("CHARGE");
   await expect(page.getByTestId("footer")).toContainText("the graph it loaded has the committed store's hash");
 });
+
+test("a line of your own is checked in the tab", async ({ page }) => {
+  await page.getByRole("button", { name: "Let staff edit the Google listing hours" }).click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("CHARGE");
+  await page.getByTestId("try-text").fill("Online booking page");
+  await page.getByTestId("try-kind").selectOption("new_feature");
+  await page.getByTestId("try-touches").uncheck();
+  await page.getByTestId("try-check").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+});

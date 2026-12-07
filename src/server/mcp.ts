@@ -6,12 +6,12 @@ import { z } from "zod";
 import type { Store } from "../graph/store.ts";
 import { dt, iso } from "../graph/time.ts";
 import { buildFtQuery } from "../engine/text.ts";
-import { checkQuote, whatIfCheck } from "../engine/check.ts";
+import { checkCustomLine, checkQuote, whatIfCheck } from "../engine/check.ts";
 import { evidenceGraph } from "../engine/evidence-graph.ts";
 import type { Ev, Verdict } from "../engine/types.ts";
 import { ENGINE_VERSION } from "../paths.ts";
 
-export const TOOL_NAMES = ["search_project", "check_quote", "explain_line", "what_if_without"] as const;
+export const TOOL_NAMES = ["search_project", "check_quote", "check_line", "explain_line", "what_if_without"] as const;
 
 function json(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
@@ -103,6 +103,37 @@ export function buildMcpServer(getStore: () => Store): McpServer {
     ({ quoteId, line, asOf }) => {
       const c = checkQuote(getStore(), quoteId, { ...(line ? { line } : {}), ...(asOf ? { asOf } : {}) });
       return json({ quoteId, asOf: c.asOf, storeSha: c.storeSha, lines: c.verdicts.map(summary) });
+    },
+  );
+
+  server.registerTool(
+    "check_line",
+    {
+      title: "Check a line before adding it to a quote",
+      description:
+        "Checks one line you are thinking of adding to a draft quote, against the same client history graph and " +
+        "rules as the quote's own lines, as of the quote's date. Returns CHARGE, NO_CHARGE or ASK with the quoted " +
+        "evidence, or the question to ask. Nothing is written to the graph.",
+      inputSchema: {
+        quoteId: z.string().min(1),
+        text: z.string().min(1).max(200),
+        changeKind: z.enum(["design_tweak", "new_feature", "backend", "revision"]),
+        hours: z.number().min(0).max(1000).optional(),
+        touchesOutsideSystem: z
+          .boolean()
+          .optional()
+          .describe("True when the work writes to a system outside the product, such as the client's Google listing."),
+        asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional(),
+      },
+    },
+    ({ quoteId, text, changeKind, hours, touchesOutsideSystem, asOf }) => {
+      const v = checkCustomLine(
+        getStore(),
+        quoteId,
+        { text, changeKind, ...(hours !== undefined ? { hours } : {}), touches: touchesOutsideSystem ? ["write_external"] : [] },
+        asOf,
+      );
+      return json(summary(v));
     },
   );
 
