@@ -1,6 +1,11 @@
 # before-send
 
+[![ci](https://github.com/Anas-HK/before-send/actions/workflows/ci.yml/badge.svg)](https://github.com/Anas-HK/before-send/actions/workflows/ci.yml)
+
 Check every line of a quote against what you already promised the client, before you send it.
+
+**Try it in your browser: https://anas-hk.github.io/before-send/** (nothing to install: the same
+checker runs in the tab, on Relate compiled to WebAssembly).
 
 A small studio is about to send its October quote. Line 1 charges six hours for "the new dashboard
 design". Back in July, when the same dashboard was still called "Design v4", the owner wrote to the
@@ -14,11 +19,25 @@ from, and answers **CHARGE**, **NO CHARGE** or **ASK**, with the exact sentence 
 Missing evidence is never a reason to charge: when the graph cannot settle a line, the answer is ASK,
 with one question that would.
 
-![The draft quote with a verdict on each line, and the sentence behind line 1 highlighted in its message](docs/screenshot-quote.png)
+**Why not just ask an AI?** On this small, clean history, Claude alone was right on all three lines,
+every time (see [Agent comparison](#agent-comparison)). What before-send adds is what a model's
+answer does not carry: the same answer every time from the same graph; the exact sentence and the
+path that led to it; a what-if that shows which facts each answer stands on; and a rule that a
+missing fact never turns into a charge. On the demo store, removing any one of the 39 links behind
+the three answers never produced a new confident answer, only ASK
+([What depended on the graph](#what-depended-on-the-graph)). The graph is also served to agents over
+MCP, so an agent drafting a quote can ask the checker instead of guessing.
+
+![The draft quote with a verdict on each line, the hours at stake, and the timeline of the project above it](docs/screenshot-quote.png)
 
 ## Try it
 
-You need Node.js 22 or newer and git. No account, no API key, no internet service.
+**In your browser:** https://anas-hk.github.io/before-send/. The page loads Relate compiled to
+WebAssembly and the committed graph, and its footer confirms the loaded graph has the committed
+store's hash. Nothing leaves the tab.
+
+**On your machine,** for the Node.js engine, the terminal checker and the MCP endpoint. You need
+Node.js 22 or newer and git. No account, no API key, no internet service.
 
 ```
 git clone https://github.com/Anas-HK/before-send.git
@@ -42,9 +61,10 @@ credentials.
 and later work, while Ubuntu 22.04 and Debian 12 install but cannot start. macOS has not been
 verified yet. A CI job runs these three commands word for word on Linux, macOS and Windows.
 
-## What to look at (two minutes)
+## What to look at (three minutes)
 
-1. **Three answers.** The fictional quote Q-DEMO has three lines, one of each kind:
+1. **Three answers.** The fictional quote Q-DEMO has three lines, one of each kind. The quote says
+   what is at stake: of 19 hours, 6 were promised free, 10 can be charged, 3 need an answer first.
 
    | Line | Answer | Why |
    | --- | --- | --- |
@@ -58,8 +78,22 @@ verified yet. A CI job runs these three commands word for word on Linux, macOS a
 
 3. **Remove one link.** Under "What if a link were missing?", remove a link the answer depends on,
    for example `"new dashboard" names Clinic dashboard`. The whole quote is checked again inside a
-   Relate transaction that is then rolled back. Line 1's stamp is struck through, ASK is pressed
-   beside it, and a sentence says why. Restore puts it back; nothing is saved.
+   Relate transaction that is then rolled back (the browser build has no transactions, so there the
+   link is put back and the graph's hash is checked). Line 1's stamp is struck through, ASK is pressed
+   beside it, the evidence on the right shows the line as it stands without the link, and a
+   sentence says why. Restore puts it back; nothing is saved.
+
+4. **Replay the project.** The strip above the quote has one dot per moment a fact took effect,
+   at its real date, and a band per line coloured by its answer. Pick 14 Aug: the quote is checked
+   with only what had been said by then, and line 1 is ASK, because the name "new dashboard" was not
+   in use yet. Pick 20 Sep, the day the client started calling it that: line 1 becomes NO CHARGE,
+   and the July promise is its evidence. Pick 2 Oct: the client approves USD 250 and line 2 becomes
+   CHARGE.
+
+5. **Try a line of your own.** Under the quote, type any line, or pick an example. "Spacing fixes
+   on the Design v4 screens" reaches the same July promise through another name (NO CHARGE). "Online
+   booking page" matches no name in the history, so the checker asks which item it is instead of
+   guessing.
 
 ![Removing the "new dashboard" name link turns line 1 into ASK, with the reason](docs/screenshot-what-if.png)
 
@@ -68,6 +102,7 @@ The same from the terminal, without a browser:
 ```
 npm --prefix before-send run check -- Q-DEMO
 npm --prefix before-send run check -- Q-DEMO --line 1 --without NAMES-new-dashboard
+npm --prefix before-send run check -- Q-DEMO --as-of 2026-09-19
 ```
 
 ```
@@ -145,10 +180,20 @@ full conditional sentence) change none of the three answers.
 
 ## How it uses Relate
 
-**Mode.** Embedded and in-process, through the Node.js package `@relate/relate` 1.5.0. The store is
-a directory created with the JSON snapshot codec, so the whole graph is one readable, diffable file:
-[data/store/graph.json](data/store/graph.json). `npm start` copies the committed store to a working
-copy; the committed files are only ever opened read-only.
+**Mode.** Embedded and in-process, in two places, with the same engine code:
+
+- **Node.js** (`npm start`, the terminal checker, MCP): `@relate/relate` 1.5.0. The store is a
+  directory created with the JSON snapshot codec, so the whole graph is one readable, diffable file:
+  [data/store/graph.json](data/store/graph.json). `npm start` copies the committed store to a working
+  copy; the committed files are only ever opened read-only.
+- **The browser** (the GitHub Pages link): `@relate/relate-wasm` 1.5.0, in memory. The committed
+  store ships as JSON with its hash and is loaded with `UNWIND` batches; the page shows that the
+  loaded graph has the committed store's hash. The engine sees one small store interface
+  ([src/graph/store.ts](src/graph/store.ts)) with two implementations.
+  [test/browser-parity.test.ts](test/browser-parity.test.ts) loads the committed store into the
+  WebAssembly engine and checks that the store hash, the three answers and their evidence, the
+  timeline, the evidence graphs, and the what-if for every link around every line are identical to
+  the Node.js engine's.
 
 **Why a graph.** The answer to a quote line is a path, and every hop is a fact that can be wrong:
 
@@ -173,10 +218,15 @@ cannot slip past a removed link.
 - The `SEARCH ... FULLTEXT INDEX` clause inside a `MATCH`, joined through `NAMES` links, with fuzzy
   terms; the line text is turned into plain terms first, since Relate rejects quoted phrases and
   operators it does not implement.
-- `CypherDateTime` parameters and comparisons, to ignore anything said after the quote date.
+- `CypherDateTime` parameters and comparisons, to ignore anything said after the quote date or the
+  moment picked on the timeline. (WebAssembly: JSON parameters carry no datetime type, so the store
+  sends the text and the statement reads it through `datetime()`.)
 - Explicit transactions (`begin`, `rollback`) for every what-if: delete one link, re-check, roll back.
+  (WebAssembly has no explicit transactions: the store deletes the link, re-checks, creates the
+  identical link again, and fails unless the store hash is back to what it was.)
+- `result.graph()` on one `UNION ALL` statement, which collects every node and link around an item;
+  the page draws that graph with Cytoscape.js.
 - `UNWIND $rows` batch ingest, uniqueness constraints, the JSON snapshot codec, read-only opens.
-- `result.graph()` for the evidence graph the page draws with Cytoscape.js.
 
 **The graph model.**
 
@@ -219,7 +269,8 @@ npm --prefix before-send run query -- "MATCH (a:Alias)-[n:NAMES]->(d:Deliverable
 ```
 
 While `npm start` is running, the same graph is available to any MCP client at
-http://127.0.0.1:8787/mcp, with four tools: `check_quote`, `explain_line`, `what_if_without` and
+http://127.0.0.1:8787/mcp, with five tools: `check_quote` (every line of a quote), `check_line` (a
+line you are thinking of adding, before it goes on the quote), `explain_line`, `what_if_without` and
 `search_project`. Claude Code picks it up from the committed `.mcp.json` when started inside the
 folder, or add it with `claude mcp add --transport http before-send http://127.0.0.1:8787/mcp`.
 
@@ -237,7 +288,8 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 
 | Tool | Used for | Licence |
 | --- | --- | --- |
-| [@relate/relate](https://www.npmjs.com/package/@relate/relate) 1.5.0 | the graph database | Apache-2.0 |
+| [@relate/relate](https://www.npmjs.com/package/@relate/relate) 1.5.0 | the graph database, in Node.js | Apache-2.0 |
+| [@relate/relate-wasm](https://www.npmjs.com/package/@relate/relate-wasm) 1.5.0 | the graph database, in the browser build | Apache-2.0 |
 | [Express](https://expressjs.com/) | the HTTP server | MIT |
 | [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | the MCP endpoint | MIT |
 | [zod](https://zod.dev/) | MCP tool inputs | MIT |
@@ -269,14 +321,30 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
   change order replacing an earlier promise, and standing no-charge policies. The demo store has
   neither, so they never fire there (see [docs/design.md](docs/design.md)).
 - `@relate/relate` 1.5.0 exposes no `close()`, so a store is released only when its process exits.
+- The browser build has no MCP endpoint or terminal checker (those need `npm start`), and its what-if
+  restores the link instead of rolling back a transaction, as described above.
+- A price approval applies to an item and a kind of change, not to a particular feature: a new line
+  of the same kind on the same item reuses it.
 - The server answers only requests addressed to `127.0.0.1` or `localhost`, and Reset needs a
   header the page sends, so another website open in the same browser cannot drive it.
 
 ## Tests
 
 ```
-npm test            # engine, decision table, store, story, API, MCP, experiment, README numbers
-npm run test:e2e    # the page, in Chromium
+npm test                                  # engine, decision table, store, story, API, MCP, experiment,
+                                          # timeline, browser-engine parity, README numbers
+npm run test:e2e                          # the page, in Chromium
+npm run build:pages && npm run test:pages # the browser build, served as GitHub Pages serves it
 ```
+
+## For judges: where each criterion is answered
+
+| Criterion | Where to look |
+| --- | --- |
+| Relate and connected context | [How it uses Relate](#how-it-uses-relate) (both modes, the capabilities, the graph model); [What depended on the graph](#what-depended-on-the-graph); the evidence graph and the what-if on the page |
+| Functionality and completeness | [Try it](#try-it) (browser link, three commands); [What to look at](#what-to-look-at-three-minutes); five MCP tools |
+| Usefulness | the story at the top; the hours at stake on the quote; "Try a line of your own" |
+| Documentation and reproducibility | the committed store and its hash; `npm run experiment:edges` and `npm run eval:score` reproduce every table here; CI runs the three commands on Linux, macOS and Windows |
+| Creativity | removing one link and watching the answer change; replaying the project on the timeline |
 
 MIT licence.
