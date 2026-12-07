@@ -1,0 +1,77 @@
+# How before-send decides
+
+This is the reasoning the checker applies to each quote line. The code is in
+[src/engine/decide.ts](../src/engine/decide.ts); every rule below has a test in
+[test/engine/decide.test.ts](../test/engine/decide.test.ts).
+
+## 1. Which item is the line about?
+
+The line's words are turned into plain search terms (lowercase letters and digits only; fuzzy
+matching on words of five letters or more) and searched against the names in the graph with
+Relate's `SEARCH ... FULLTEXT INDEX` clause, joined through `NAMES` links valid on the quote date.
+
+A name counts only if **every** significant word of the name appears in the line, allowing one typo
+in long words. "Apply the new dashboard design" is covered by the name "new dashboard", but not by
+"Clinic dashboard" (no "clinic"), "Design v4" (no "v4") or "Proposal 19" (no "19"). Then:
+
+- names leading to exactly one item: the line is about that item;
+- names leading to two items: ASK which one is meant;
+- a matching name with no link to an item (or not yet in use on that date): ASK whether it is the
+  closest item;
+- nothing: ASK which item the line means.
+
+The item's own text is never searched, so removing a name link really removes the route to it.
+
+## 2. What counts as evidence?
+
+Every commitment `ABOUT` the item, with the message or agreement clause it was quoted `FROM`. Its
+authority comes from the graph at check time, highest first:
+
+1. client-accepted: a clause of a document with an `ACCEPTED_IN` link to a message dated on or
+   before the quote;
+2. agency-sent: a message the agency sent;
+3. client request or claim;
+4. agency draft that was never sent;
+5. internal agency note.
+
+Only the first two bind. Before ranking, evidence is filtered in this order: dated after the quote;
+does not cover this kind of change (a design tweak, a new feature, backend work); depends on a
+condition that failed (a pending condition makes the promise conditional); superseded by an
+accepted change on or before the quote date.
+
+## 3. The decision table (first match wins)
+
+| Rule | Remaining evidence | Committed | Answer |
+| --- | --- | --- | --- |
+| T1 | an accepted, priced change for this work | priced | CHARGE |
+| T3 | a binding free promise and an accepted limit the line crosses | conflict | ASK which stands |
+| T4 | two binding messages of the same rank with opposite effects | conflict | ASK which stands |
+| T2 | a binding promise that the work is free or included | included | NO CHARGE |
+| T5 | a free promise whose condition is still pending | conditional | ASK whether the condition is met |
+| T6 | an accepted limit the line crosses (for example, read-only scope and a line that writes to Google) | new work | CHARGE only with an approved price |
+| T8 | only drafts, internal notes or client claims | none found | ASK, with a question that names what was found |
+| T9 | nothing | none found | ASK |
+
+Then authorisation, only for new work or nothing found: a standing policy that covers the line
+(small design tweaks under a time limit, for example), an approved price, a pending price, or an
+owner ruling.
+
+**CHARGE** needs priced or affirmed new work, an approved price, and a found status. A property test
+runs 2,000 random cases and checks that CHARGE never appears otherwise.
+
+## 4. What-if
+
+`what_if_without` and `--without <link id>` begin a Relate transaction, delete one link by its
+stable `id`, run the full check, and roll back. The page, the CLI and the MCP tool all use the same
+function. The explanation is built from the two results and the kind of link removed.
+
+## 5. Store rules
+
+- The committed store (`data/store`) is only ever opened read-only. Anything that writes, even a
+  rolled-back what-if, works on a copy.
+- `@relate/relate` 1.5.0 has no `close()`: a writable store is released when its process exits, so
+  each process opens a store for writing at most once.
+- A Relate store will not open without its two `.relate.lock` files, so they are committed; only
+  the `.relate.writer` lease files are ignored.
+- The store hash in `data/STORE_SHA` is computed from a sorted dump of every node and link, not from
+  file bytes, so it is the same on every operating system.

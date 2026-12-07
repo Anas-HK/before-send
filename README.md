@@ -1,0 +1,266 @@
+# before-send
+
+Check every line of a quote against what you already promised the client, before you send it.
+
+A small studio is about to send its October quote. Line 1 charges six hours for "the new dashboard
+design". Back in July, when the same dashboard was still called "Design v4", the owner wrote to the
+client: "tweaks to the final design are on us". Nobody is lying; the promise is three months back,
+in another thread, under another name. The client will remember it.
+
+before-send keeps the project's messages, names, agreement clauses, conditions and price approvals
+in a [Relate](https://relatedb.ai/) graph. For each quote line it follows the links from the line's
+words to the item they name, to every commitment about that item, to the message each was quoted
+from, and answers **CHARGE**, **NO CHARGE** or **ASK**, with the exact sentence that decides it.
+Missing evidence is never a reason to charge: when the graph cannot settle a line, the answer is ASK,
+with one question that would.
+
+![The draft quote with a verdict on each line, and the sentence behind line 1 highlighted in its message](docs/screenshot-quote.png)
+
+## Try it
+
+You need Node.js 22 or newer and git. No account, no API key, no internet service.
+
+```
+git clone https://github.com/Anas-HK/before-send.git
+npm --prefix before-send ci
+npm --prefix before-send start
+```
+
+Then open http://127.0.0.1:8787. The terminal shows:
+
+```
+before-send is running: http://127.0.0.1:8787
+Quote Q-DEMO: line 1 NO CHARGE, line 2 CHARGE, line 3 ASK
+MCP endpoint: http://127.0.0.1:8787/mcp   (Ctrl+C to stop)
+```
+
+The checker, the page, the what-if and the offline scoring of the agent comparison all run without
+credentials. These three commands run word for word in CI on Linux, macOS and Windows.
+
+## What to look at (two minutes)
+
+1. **Three answers.** The fictional quote Q-DEMO has three lines, one of each kind:
+
+   | Line | Answer | Why |
+   | --- | --- | --- |
+   | 1. Apply the new dashboard design | NO CHARGE | The item has had four names. "new dashboard" (September) leads to the same item as "Design v4" (July), and the July email says "tweaks to the final design are on us". It outranks a later internal note, "quote the new dashboard changes", which the client never saw. |
+   | 2. Let staff publish edits to the Google listing | CHARGE | Clause 4 of the agreement the client signed says "Editing the listing is not included." The client then approved USD 250 for it. An unsent draft offering it free is outranked: it promises nothing. |
+   | 3. WhatsApp reminder template tweak | ASK | It was promised free only "if you approve the SMS quote (Q-3)", and Q-3 is still pending. The question: "Has the client approved Q-3?" |
+
+2. **The evidence.** Click a line. The right side shows the sentence that decides it, highlighted
+   inside the original message or clause, what it outranked and why, and a graph of the path from
+   the line to that evidence.
+
+3. **Remove one link.** Under "What if a link were missing?", remove a link the answer depends on,
+   for example `"new dashboard" names Clinic dashboard`. The whole quote is checked again inside a
+   Relate transaction that is then rolled back. Line 1's stamp is struck through, ASK is pressed
+   beside it, and a sentence says why. Restore puts it back; nothing is saved.
+
+![Removing the "new dashboard" name link turns line 1 into ASK, with the reason](docs/screenshot-what-if.png)
+
+The same from the terminal, without a browser:
+
+```
+npm --prefix before-send run check -- Q-DEMO
+npm --prefix before-send run check -- Q-DEMO --line 1 --without NAMES-new-dashboard
+```
+
+```
+What if this link were removed?  NAMES-new-dashboard: "new dashboard" names Clinic dashboard
+
+Line 1  Apply the new dashboard design
+  With the link:     NO CHARGE
+  Without the link:  ASK  (asks: Is "new dashboard" the same item as Clinic dashboard?)
+  After rollback:    NO CHARGE
+  Why: NO CHARGE becomes ASK. Without this link, "new dashboard" no longer leads to Clinic dashboard,
+  so the 2026-07-12 message "tweaks to the final design are on us" no longer applies to this line.
+  Missing evidence is never a reason to charge. The checker now asks: Is "new dashboard" the same
+  item as Clinic dashboard?
+
+The change was rolled back; the graph is identical to before (same store hash).
+```
+
+## What depended on the graph
+
+For each line, `npm run experiment:edges` removes every link around the line's item, one at a time
+(names, commitments, the messages they were quoted from and who wrote them, the agreement and its
+acceptance, the condition, the price approval), re-checks inside a rolled-back transaction, and
+records what happened. Same facts, same rules, no model: only the graph changes.
+
+<!-- results:edge-removal -->
+| Line | Links removed | Answer changed | To ASK | To NO CHARGE | To CHARGE | Same answer, new question |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 14 | 4 | 4 | 0 | 0 | 0 |
+| 2 | 17 | 11 | 11 | 0 | 0 | 0 |
+| 3 | 8 | 1 | 0 | 1 | 0 | 3 |
+<!-- /results:edge-removal -->
+
+No removal ever produced a charge. Line 2's CHARGE stands on four separate facts, and losing any one
+of them (the name, the clause, the client's acceptance, the price approval) turns it into a
+question. The one change to NO CHARGE is the condition link on line 3: without "only if Q-3 is
+approved", the July promise binds unconditionally. Every row, with its reason, is in
+[results/edge-removal.md](results/edge-removal.md).
+
+## Agent comparison
+
+Claude Code checked the same three lines with the same written rules and the same project files
+(the messages month by month, the agreement and the quote). In arm C it could also call the
+before-send checker over MCP. Three runs per arm, nine answers per arm.
+
+<!-- results:agent-comparison -->
+| | Files alone (arm A) | Files plus the checker (arm C) |
+| --- | --- | --- |
+| Valid runs | 3 of 3 | 3 of 3 |
+| Wrong charges | 0 of 9 | 0 of 9 |
+| Correct answers | 9 of 9 | 9 of 9 |
+| Wrongly free | 0 of 9 | 0 of 9 |
+| Unnecessary ASK | 0 of 9 | 0 of 9 |
+| Cited the deciding evidence | 9 of 9 | 9 of 9 |
+| Asked the right question (line 3) | 3 of 3 | 3 of 3 |
+| Lines answered the same in every run | 3 of 3 | 3 of 3 |
+| Time, all runs | 66 s | 48 s |
+| Turns, all runs | 33 | 36 |
+| Input tokens, all runs | 80,017 | 94,762 |
+| Output tokens, all runs | 8,958 | 6,410 |
+| Checker calls | 0 | 3 |
+<!-- /results:agent-comparison -->
+
+What this shows, plainly: with clear rules and a history this size, the agent alone was already
+right on all three lines, every time. The checker did not make it more accurate here. What the
+checker adds is what the agent's answer does not have: the same answer every time from the same
+graph, the exact path behind it, and the what-if above, which shows what each answer depends on.
+Six runs are too few to claim the time difference. The raw transcripts stay private; the
+sanitized answers and usage figures are in [eval/runs](eval/runs), and `npm run eval:score`
+reproduces the table offline.
+
+## How it uses Relate
+
+**Mode.** Embedded and in-process, through the Node.js package `@relate/relate` 1.5.0. The store is
+a directory created with the JSON snapshot codec, so the whole graph is one readable, diffable file:
+[data/store/graph.json](data/store/graph.json). `npm start` copies the committed store to a working
+copy; the committed files are only ever opened read-only.
+
+**Why a graph.** The answer to a quote line is a path, and every hop is a fact that can be wrong:
+
+```
+(QuoteLine) words match (Alias "new dashboard") -[NAMES since 20 Sep]-> (Deliverable "Clinic dashboard")
+(Commitment "tweaks to the final design are on us") -[ABOUT]-> (Deliverable)
+(Commitment) -[FROM]-> (Message M-0712) -[BY]-> (Party "Sam Ortiz", agency)
+(Commitment "Editing the listing is not included.") -[FROM]-> (Clause 4) -[PART_OF]-> (Document)
+(Document) -[ACCEPTED_IN]-> (Message M-0610)        authority comes from this link
+(Commitment) -[REQUIRES]-> (Condition "the client approved Q-3")
+(PriceApproval USD 250) -[FOR]-> (Deliverable "Listing panel")
+```
+
+Names change over time, so `NAMES` carries the date a name came into use. Authority is derived
+from links at check time: a clause counts as client-accepted only while its document has an
+`ACCEPTED_IN` link to a message dated on or before the quote. A line resolves to an item only
+through a name linked to it; the item's own text is never searched, so a fuzzy match on "dashboard"
+cannot slip past a removed link.
+
+**Relate capabilities used:**
+
+- The `SEARCH ... FULLTEXT INDEX` clause inside a `MATCH`, joined through `NAMES` links, with fuzzy
+  terms; the line text is turned into plain terms first, since Relate rejects quoted phrases and
+  operators it does not implement.
+- `CypherDateTime` parameters and comparisons, to ignore anything said after the quote date.
+- Explicit transactions (`begin`, `rollback`) for every what-if: delete one link, re-check, roll back.
+- `UNWIND $rows` batch ingest, uniqueness constraints, the JSON snapshot codec, read-only opens.
+- `result.graph()` for the evidence graph the page draws with Cytoscape.js.
+
+**The graph model.**
+
+| Node | What it is |
+| --- | --- |
+| `Message` | an email, chat, internal note or unsent draft, with its status and date |
+| `Party` | who wrote it, client or agency side |
+| `Deliverable` | an item of work |
+| `Alias` | a name for an item; linked by `NAMES {validFrom}` |
+| `Commitment` | a quoted promise, exclusion or charge intent, with the kinds of change it covers |
+| `Document`, `Clause` | the agreement and its clauses |
+| `Condition` | what a promise depends on; `SATISFIED_BY` or `FAILED_BY` a message |
+| `PriceApproval` | the client approving a price for an item |
+| `Quote`, `QuoteLine` | the draft being checked |
+
+Links: `NAMES`, `ABOUT`, `FROM`, `BY`, `PART_OF`, `SENT_IN`, `ACCEPTED_IN`, `REQUIRES`,
+`SATISFIED_BY`, `FAILED_BY`, `FOR`, `HAS_LINE`, `REPLY_TO`, `MENTIONS`. Every node and link has a
+stable `id` property; the decision rules are in [docs/design.md](docs/design.md).
+
+## Where the data lives
+
+| What | Where |
+| --- | --- |
+| The 88 messages of the fictional project | [data/story/messages.jsonl](data/story/messages.jsonl) |
+| Names, commitments, the agreement, conditions, approvals, the quote | [data/story/facts.json](data/story/facts.json) |
+| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `74ba862028ac` in [data/STORE_SHA](data/STORE_SHA) |
+| The working copy `npm start` uses | `.tmp/demo-*` (created on start, not committed) |
+| Edge-removal and agent-comparison results | [results](results) |
+| The agent runs, sanitized | [eval/runs](eval/runs) |
+
+`npm run seed` rebuilds the store from `data/story` and checks the story first: messages in time
+order, every quote appearing exactly once in its source, no name used before it came into use.
+
+## Explore the graph yourself
+
+Any read query against the committed store:
+
+```
+npm --prefix before-send run query -- "MATCH (a:Alias)-[n:NAMES]->(d:Deliverable) RETURN a.text AS name, d.name AS item, n.validFrom AS since ORDER BY since"
+```
+
+While `npm start` is running, the same graph is available to any MCP client at
+http://127.0.0.1:8787/mcp, with four tools: `check_quote`, `explain_line`, `what_if_without` and
+`search_project`. Claude Code picks it up from the committed `.mcp.json` when started inside the
+folder, or add it with `claude mcp add --transport http before-send http://127.0.0.1:8787/mcp`.
+
+## AI use and keys
+
+- **Nothing a judge needs to run uses AI or a key:** the checker is deterministic code over the graph.
+- **The optional agent comparison re-run** (`npm run eval:run`) calls Claude Code. Tested with
+  Claude Code 2.1.337 and the model `claude-sonnet-5-5` from Anthropic, logged in with
+  `claude auth login`. To use an Anthropic API key instead, set `ANTHROPIC_API_KEY` and pass
+  `--allow-api-key` (the runner refuses a key otherwise, so nobody is billed by accident).
+- **Building it:** the code was written with Claude Code. The ordinary messages of the story were
+  written with Claude. All people and companies in the data are fictional.
+
+## Third-party tools
+
+| Tool | Used for | Licence |
+| --- | --- | --- |
+| [@relate/relate](https://www.npmjs.com/package/@relate/relate) 1.5.0 | the graph database | Apache-2.0 |
+| [Express](https://expressjs.com/) | the HTTP server | MIT |
+| [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | the MCP endpoint | MIT |
+| [zod](https://zod.dev/) | MCP tool inputs | MIT |
+| [tsx](https://tsx.is/) | running TypeScript | MIT |
+| [React](https://react.dev/), [Vite](https://vite.dev/) | the page | MIT |
+| [Cytoscape.js](https://js.cytoscape.org/) | the evidence graph | MIT |
+| [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), [Source Serif 4](https://github.com/adobe-fonts/source-serif) | type, bundled through Fontsource | OFL-1.1 |
+| [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/), [TypeScript](https://www.typescriptlang.org/) | tests and type checking | MIT, Apache-2.0, Apache-2.0 |
+
+## Troubleshooting
+
+| You see | Do this |
+| --- | --- |
+| `before-send needs Node.js 22 or newer` | Install Node.js 22 or newer from https://nodejs.org |
+| `Port 8787 is already in use` | Another copy is running, or the port is taken. Start on another port: `PORT=8788 npm --prefix before-send start` (PowerShell: `$env:PORT=8788; npm --prefix before-send start`) |
+| `Could not open the store ... internal error` | The store's `.relate.lock` files are missing (some copy tools skip dotfiles). Restore them: `git -C before-send checkout -- data/store` |
+| npm warns about install scripts for `koffi` or `esbuild` | Harmless: the native builds arrive as platform packages, no script needs to run |
+| An unsupported platform | Relate ships prebuilt for macOS (arm64, x64), Linux (x64, arm64) and Windows (x64) |
+
+## Limits
+
+- The data is synthetic: one fictional project, 88 messages, written to contain these three cases.
+  The builder wrote the cases; there is no blind test set.
+- The agent comparison covers one agent on three lines, and the agent alone was already right.
+- The facts behind each message (which item it is about, what it promises) are confirmed by hand in
+  `facts.json`. A form for confirming new messages is not part of this version.
+- `@relate/relate` 1.5.0 exposes no `close()`, so a store is released only when its process exits.
+
+## Tests
+
+```
+npm test            # engine, decision table, store, story, API, MCP, experiment, README numbers
+npm run test:e2e    # the page, in Chromium
+```
+
+MIT licence.

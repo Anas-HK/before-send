@@ -28,4 +28,56 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm ci
       - run: npm run typecheck
+      - run: npx tsc --noEmit -p web/tsconfig.json
       - run: npx vitest run
+
+  page:
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+
+  # The README's three commands, word for word, from a fresh clone of the
+  # public repository on each operating system.
+  judge:
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The three commands
+        run: |
+          mkdir judge && cd judge
+          git clone https://github.com/${{ github.repository }}.git
+          npm --prefix before-send ci
+          (npm --prefix before-send start > start.log 2>&1 &)
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8787/api/health && break; sleep 1; done
+          cat start.log
+          curl -sf http://127.0.0.1:8787/api/health
+          curl -sf http://127.0.0.1:8787/ | grep -q "before-send"
+      - name: The checker without a browser
+        run: |
+          cd judge
+          npm --prefix before-send run --silent check -- Q-DEMO > out.txt
+          cat out.txt
+          grep -q "NO CHARGE  (FOUND" out.txt
+          grep -q "CHARGE  (FOUND, NEW_WORK_AFFIRMED)" out.txt
+          grep -q "Question: Has the client approved Q-3?" out.txt
+          npm --prefix before-send run --silent check -- Q-DEMO --line 1 --without NAMES-new-dashboard > whatif.txt
+          cat whatif.txt
+          grep -q "Without the link:  ASK" whatif.txt
+          grep -q "After rollback:    NO CHARGE" whatif.txt

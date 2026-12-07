@@ -52,9 +52,11 @@ export function QuoteSheet({ check, selected, onSelect, whatIf }: Props) {
                   {changed ? (
                     <>
                       <span className="visually-hidden">
-                        With every link {SAY[v.recommendation]}; without the removed link
+                        With every link: {SAY[v.recommendation]}. Without the removed link:{" "}
                       </span>
-                      <Stamp rec={v.recommendation} extra="stamp--void" />
+                      <span aria-hidden="true">
+                        <Stamp rec={v.recommendation} extra="stamp--void" />
+                      </span>
                       <Stamp rec={without.recommendation} extra="stamp--pressed" />
                     </>
                   ) : (

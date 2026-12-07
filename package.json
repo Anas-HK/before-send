@@ -22,7 +22,9 @@
     "eval:sanitize": "tsx eval/sanitize-runs.ts",
     "eval:score": "tsx eval/score.ts",
     "build:web": "tsx scripts/build-web.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "query": "tsx scripts/query.ts",
+    "readme:sync": "tsx scripts/readme-sync.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
