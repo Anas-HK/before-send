@@ -1,0 +1,86 @@
+// Checks that the hand-written story is internally consistent before it is
+// seeded: chronology, ids, who said what, quotes that appear exactly once,
+// names never used before the date they came into use, and no tell-tale
+// words that would make the data read as made up for a demo.
+import { aliasCovers } from "../engine/text.ts";
+import type { FactsIn, MessageIn } from "./seed.ts";
+
+const META_WORDS = /\b(fixture|demo|tests?|beat|synthetic|lorem|ipsum|placeholder|todo)\b/i;
+
+export function validateStory(messages: MessageIn[], facts: FactsIn): string[] {
+  const problems: string[] = [];
+  const parties = new Map(facts.parties.map((p) => [p.id, p]));
+
+  if (messages.length < 80 || messages.length > 120) {
+    problems.push(`The story has ${messages.length} messages; it must have 80-120.`);
+  }
+
+  const ids = new Set<string>();
+  for (const m of messages) {
+    if (ids.has(m.id)) problems.push(`Duplicate message id ${m.id}`);
+    ids.add(m.id);
+    const p = parties.get(m.from);
+    if (!p) {
+      problems.push(`${m.id} is from unknown party ${m.from}`);
+      continue;
+    }
+    if (m.status === "CLIENT" && p.side !== "client") problems.push(`${m.id} is CLIENT but ${p.name} is agency-side`);
+    if (m.status !== "CLIENT" && p.side !== "agency") problems.push(`${m.id} is ${m.status} but ${p.name} is client-side`);
+    if (META_WORDS.test(m.text)) problems.push(`${m.id} contains a meta word: ${META_WORDS.exec(m.text)![0]}`);
+    if (/[–—‘’“”]/.test(m.text)) problems.push(`${m.id} contains curly quotes or long dashes`);
+  }
+
+  for (let i = 1; i < messages.length; i++) {
+    if (messages[i]!.at < messages[i - 1]!.at) {
+      problems.push(`${messages[i]!.id} is dated before ${messages[i - 1]!.id}; keep messages.jsonl in time order`);
+    }
+  }
+
+  const byId = new Map(messages.map((m) => [m.id, m]));
+  for (const m of messages) {
+    if (!m.sentVersionOf) continue;
+    const draft = byId.get(m.sentVersionOf);
+    if (!draft) problems.push(`${m.id} is the sent version of unknown draft ${m.sentVersionOf}`);
+    else if (draft.at >= m.at) problems.push(`Draft ${draft.id} must come before its sent version ${m.id}`);
+  }
+
+  // Every quoted sentence appears exactly once, in its own source.
+  const quoted = [
+    ...facts.commitments.filter((c) => c.source).map((c) => ({ id: c.id, quote: c.quote, source: c.source! })),
+    ...(facts.approvals ?? []).map((a) => ({ id: a.id, quote: a.quote, source: a.source })),
+  ];
+  for (const q of quoted) {
+    const hits = messages.filter((m) => m.text.includes(q.quote)).map((m) => m.id);
+    if (hits.length !== 1 || hits[0] !== q.source) {
+      problems.push(`The quote of ${q.id} must appear exactly once, in ${q.source}; found in [${hits.join(", ")}]`);
+    }
+  }
+  for (const c of facts.commitments.filter((k) => k.sourceClause)) {
+    const hits = messages.filter((m) => m.text.includes(c.quote)).map((m) => m.id);
+    if (hits.length) problems.push(`The clause quote of ${c.id} also appears in messages [${hits.join(", ")}]`);
+  }
+
+  // A name is never used before the date it came into use.
+  for (const a of facts.aliases) {
+    for (const m of messages) {
+      if (m.at < a.validFrom && aliasCovers(a.text, m.text)) {
+        problems.push(`${m.id} (${m.at}) uses the name "${a.text}" before it came into use on ${a.validFrom}`);
+      }
+    }
+    const src = byId.get(a.source);
+    if (src && src.at > a.validFrom) problems.push(`Alias ${a.id} is valid before its source message ${a.source}`);
+  }
+
+  // Every quote line resolves through a name, by the same rule the checker uses.
+  for (const q of facts.quotes) {
+    for (const l of q.lines) {
+      const names = facts.aliases.filter((a) => a.validFrom <= q.at && aliasCovers(a.text, l.text));
+      const items = new Set(names.map((a) => a.deliverable));
+      if (items.size !== 1) {
+        problems.push(`${l.id} "${l.text}" matches ${items.size} deliverables by name; expected exactly 1`);
+      }
+    }
+  }
+
+  return problems;
+}

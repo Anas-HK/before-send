@@ -25,6 +25,12 @@ function byRankThenDate(a: Ev, b: Ev): number {
   return AUTHORITY_RANK[b.authority] - AUTHORITY_RANK[a.authority] || b.at.localeCompare(a.at);
 }
 
+/** "the 2026-07-12 message" or "Clause 4 of "Service agreement, phase one"" */
+export function describeSource(e: Ev): string {
+  const clause = /^(Clause \S+ of "[^"]+")/.exec(e.source.channel);
+  return clause ? clause[1]! : `the ${day(e.at)} message`;
+}
+
 function quoted(text: string): string {
   return `"${text}"`;
 }
@@ -158,6 +164,8 @@ export function decide(b: EvidenceBundle): Verdict {
     verdict = "NEW_WORK_AFFIRMED";
     status = "FOUND";
     supporting = limitAccepted.filter(crosses);
+    // Anything else (drafts, internal notes, client claims) is shown as outranked.
+    overridden = ev.filter((e) => !supporting.includes(e));
   } else if (ev.length) {
     rules.push("T8-no-binding-evidence");
     verdict = "NONE_FOUND";
@@ -170,7 +178,7 @@ export function decide(b: EvidenceBundle): Verdict {
   }
 
   // Step 4: authorisation, only for new work or nothing found.
-  let authorised: { kind: AuthorisedKind; ref?: string } = { kind: "NOT_NEEDED" };
+  let authorised: Verdict["authorised"] = { kind: "NOT_NEEDED" };
   if (verdict === "PRICED" || verdict === "NEW_WORK_AFFIRMED" || verdict === "NONE_FOUND") {
     const policy = b.policies.find((p) => p.kinds.includes(line.changeKind) && line.hours <= p.maxHours);
     const approved = b.approvals.find((a) => a.state === "approved" && a.at <= b.asOf);
@@ -185,7 +193,7 @@ export function decide(b: EvidenceBundle): Verdict {
       authorised = { kind: "PRICE_APPROVED", ref: supporting[0]!.commitmentId };
     } else if (approved) {
       rules.push("A2-price-approved");
-      authorised = { kind: "PRICE_APPROVED", ref: approved.id };
+      authorised = { kind: "PRICE_APPROVED", ref: approved.id, approval: approved };
     } else if (pending) {
       rules.push("A3-price-pending");
       authorised = { kind: "PRICE_APPROVAL_PENDING", ref: pending.id };
@@ -213,9 +221,24 @@ export function decide(b: EvidenceBundle): Verdict {
     } else if (verdict === "NEW_WORK_AFFIRMED") {
       question = `This is new work with no approved price. Quote it to the client first?`;
     } else {
-      question = `Nothing the agency sent or the client accepted covers ${quoted(
-        line.text,
-      )}. Charge it, include it, or ask the client?`;
+      // Say what the remaining evidence actually is, so the question is useful.
+      const sentLimit = ev.find((e) => e.authority === "AGENCY_SENT" && LIMITING.has(e.effect) && crosses(e));
+      const claim = ev.find((e) => e.effect === "CLAIM_INCLUDED");
+      const draftFree = ev.find((e) => e.authority === "AGENCY_DRAFT" && FREE.has(e.effect));
+      const internal = ev.find((e) => e.authority === "INTERNAL" && e.effect === "CHARGE_INTENT");
+      if (sentLimit) {
+        question = `The agency said ${quoted(sentLimit.quote)}, but the client never accepted it. Agree the scope with the client before charging?`;
+      } else if (claim) {
+        question = `The client says ${quoted(claim.quote)}, but nothing the agency sent or the client accepted shows it. Check with the client before charging?`;
+      } else if (internal && !draftFree) {
+        question = `Only an internal note says ${quoted(internal.quote)}; nothing the client saw says so. Charge it, include it, or ask the client?`;
+      } else if (draftFree) {
+        question = `Only an unsent draft promised this free (${quoted(draftFree.quote)}). Charge it, include it, or ask the client?`;
+      } else {
+        question = `Nothing the agency sent or the client accepted covers ${quoted(
+          line.text,
+        )}. Charge it, include it, or ask the client?`;
+      }
     }
   }
 
@@ -229,10 +252,20 @@ export function decide(b: EvidenceBundle): Verdict {
       {
         id: e.links.about,
         type: "ABOUT",
-        label: `the ${day(e.at)} message ${quoted(e.quote)} is about ${resolution.deliverableName}`,
+        label: `${describeSource(e)} ${quoted(e.quote)} is about ${resolution.deliverableName}`,
       },
-      ...e.conditions.map((c) => ({ id: c.linkId, type: "REQUIRES", label: `it requires: ${c.label}` })),
+      ...(e.links.accepted
+        ? [{ id: e.links.accepted, type: "ACCEPTED_IN", label: `the client accepted the agreement that says ${quoted(e.quote)}` }]
+        : []),
+      ...e.conditions.map((c) => ({ id: c.linkId, type: "REQUIRES", label: `the promise requires that ${c.label}` })),
     ]),
+    ...(authorised.approval
+      ? [{
+          id: authorised.approval.linkId,
+          type: "FOR",
+          label: `the client's approval ${quoted(authorised.approval.quote ?? authorised.approval.id)} is for ${resolution.deliverableName}`,
+        }]
+      : []),
   ];
 
   return {

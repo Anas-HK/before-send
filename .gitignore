@@ -9,4 +9,9 @@ data/demo-store/
 test-results/
 playwright-report/
 coverage/
+npm-debug.log*
 *.log
+!data/store/**/*.log
+# Relate writer lease files: released when the process exits, never committed.
+# (.relate.lock files are NOT leases: a store will not open without them.)
+.relate.writer

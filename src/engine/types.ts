@@ -52,7 +52,8 @@ export interface Ev {
   at: string;
   quote: string;
   source: SourceRef;
-  links: { about: string; from: string };
+  /** accepted: the link that makes an agreement clause client-accepted. */
+  links: { about: string; from: string; accepted?: string };
   conditions: ConditionRef[];
   /** Set when an accepted change dated on or before the check date replaced it. */
   supersededAt?: string;
@@ -104,6 +105,9 @@ export interface ApprovalIn {
   currency: string;
   at: string;
   linkId: string;
+  quote?: string;
+  messageId?: string;
+  speaker?: string;
 }
 
 export interface EvidenceBundle {
@@ -151,7 +155,7 @@ export interface Verdict {
     overridden: Ev[];
     outOfScope: Ev[];
   };
-  authorised: { kind: AuthorisedKind; ref?: string };
+  authorised: { kind: AuthorisedKind; ref?: string; approval?: ApprovalIn };
   question?: string;
   rulesFired: string[];
   decisiveLinks: DecisiveLink[];

@@ -1,9 +1,10 @@
 // npm run seed -- --source data/story --out data/store [--force]
-import { existsSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { openStore } from "../src/graph/db.ts";
 import { readSource, seedStore } from "../src/graph/seed.ts";
+import { validateStory } from "../src/graph/validate-story.ts";
 import { storeSha } from "../src/graph/dump.ts";
 import { ROOT } from "../src/paths.ts";
 
@@ -12,6 +13,7 @@ const { values } = parseArgs({
     source: { type: "string" },
     out: { type: "string" },
     force: { type: "boolean", default: false },
+    "sha-file": { type: "string" },
   },
 });
 
@@ -38,6 +40,14 @@ if (existsSync(out) && readdirSync(out).length > 0) {
 // diffable graph.json. It must be set before the store is first created.
 process.env.RELATE_SNAPSHOT_FORMAT = "json";
 const store = openStore(out);
-seedStore(store, readSource(source));
+const src = readSource(source);
+const problems = validateStory(src.messages, src.facts);
+if (problems.length && source.endsWith("story")) {
+  console.error(`The story has problems:\n  ${problems.join("\n  ")}`);
+  process.exit(1);
+}
+seedStore(store, src);
+const sha = storeSha(store);
 console.log(`Seeded ${out}`);
-console.log(`STORE_SHA ${storeSha(store)}`);
+console.log(`STORE_SHA ${sha}`);
+if (values["sha-file"]) writeFileSync(abs(values["sha-file"]), `${sha}\n`);

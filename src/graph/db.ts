@@ -38,7 +38,8 @@ export function openStore(dir: string, opts: { readOnly?: boolean } = {}): Store
     const msg = e instanceof Error ? e.message : String(e);
     throw new Error(
       `Could not open the store at ${dir}${readOnly ? " (read-only)" : ""}: ${msg}\n` +
-        "If another before-send process is running on this store, stop it first.",
+        "If another before-send process is running on this store, stop it first.\n" +
+        "If the store's .relate.lock files are missing, restore them with: git checkout -- data/store",
     );
   }
   const conn: Connection = db.connect();

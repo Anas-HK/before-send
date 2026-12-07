@@ -1,0 +1,13 @@
+CREATE FULLTEXT INDEX `alias_text` FOR (n:`Alias`) ON EACH [n.`text`] OPTIONS {indexConfig: {`fulltext.analyzer`: 'standard-no-stop-words',`fulltext.eventually_consistent`: false}};
+CREATE FULLTEXT INDEX `message_text` FOR (n:`Message`) ON EACH [n.`text`] OPTIONS {indexConfig: {`fulltext.analyzer`: 'standard-no-stop-words',`fulltext.eventually_consistent`: false}};
+CREATE CONSTRAINT `alias_id` FOR (n:`Alias`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `approval_id` FOR (n:`PriceApproval`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `clause_id` FOR (n:`Clause`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `commitment_id` FOR (n:`Commitment`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `condition_id` FOR (n:`Condition`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `deliverable_id` FOR (n:`Deliverable`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `document_id` FOR (n:`Document`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `message_id` FOR (n:`Message`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `party_id` FOR (n:`Party`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `quote_id` FOR (n:`Quote`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `quote_line_id` FOR (n:`QuoteLine`) REQUIRE (n.`id`) IS UNIQUE;

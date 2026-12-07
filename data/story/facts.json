@@ -1,0 +1,117 @@
+{
+  "parties": [
+    { "id": "P-MARA", "name": "Mara Quinn", "side": "client", "org": "Brightsmile Dental" },
+    { "id": "P-BEN", "name": "Ben Okafor", "side": "client", "org": "Brightsmile Dental" },
+    { "id": "P-HART", "name": "Dr. Elena Hart", "side": "client", "org": "Brightsmile Dental" },
+    { "id": "P-SAM", "name": "Sam Ortiz", "side": "agency", "org": "Northlane Studio" },
+    { "id": "P-NADIA", "name": "Nadia Brooks", "side": "agency", "org": "Northlane Studio" },
+    { "id": "P-THEO", "name": "Theo Lund", "side": "agency", "org": "Northlane Studio" }
+  ],
+  "deliverables": [
+    { "id": "D-DASH", "name": "Clinic dashboard" },
+    { "id": "D-LIST", "name": "Listing panel" },
+    { "id": "D-WA", "name": "WhatsApp reminder template" },
+    { "id": "D-SMS", "name": "SMS reminders" }
+  ],
+  "aliases": [
+    { "id": "A-DASH-CLINIC", "text": "Clinic dashboard", "deliverable": "D-DASH", "validFrom": "2026-06-03T09:12:00Z", "source": "M-0603", "link": "NAMES-clinic-dashboard" },
+    { "id": "A-DASH-P19", "text": "Proposal 19", "deliverable": "D-DASH", "validFrom": "2026-06-03T09:12:00Z", "source": "M-0603", "link": "NAMES-proposal-19" },
+    { "id": "A-DASH-V4", "text": "Design v4", "deliverable": "D-DASH", "validFrom": "2026-07-10T11:05:00Z", "source": "M-0710", "link": "NAMES-design-v4" },
+    { "id": "A-DASH-NEW", "text": "new dashboard", "deliverable": "D-DASH", "validFrom": "2026-09-20T08:31:00Z", "source": "M-0920", "link": "NAMES-new-dashboard" },
+    { "id": "A-LIST-PANEL", "text": "listing panel", "deliverable": "D-LIST", "validFrom": "2026-06-01T09:00:00Z", "source": "M-0601", "link": "NAMES-listing-panel" },
+    { "id": "A-LIST-GOOGLE", "text": "Google listing", "deliverable": "D-LIST", "validFrom": "2026-06-01T09:00:00Z", "source": "M-0601", "link": "NAMES-google-listing" },
+    { "id": "A-WA-TEMPLATE", "text": "WhatsApp reminder template", "deliverable": "D-WA", "validFrom": "2026-06-18T11:30:00Z", "source": "M-0618", "link": "NAMES-whatsapp-reminder-template" },
+    { "id": "A-WA-SHORT", "text": "WhatsApp template", "deliverable": "D-WA", "validFrom": "2026-06-18T11:30:00Z", "source": "M-0618", "link": "NAMES-whatsapp-template" },
+    { "id": "A-SMS", "text": "SMS reminders", "deliverable": "D-SMS", "validFrom": "2026-08-12T10:20:00Z", "source": "M-0812", "link": "NAMES-sms-reminders" }
+  ],
+  "documents": [
+    {
+      "id": "SA-1",
+      "title": "Service agreement, phase one",
+      "sentIn": "M-0605",
+      "acceptedIn": "M-0610",
+      "acceptLink": "ACCEPTED-SA-1",
+      "clauses": [
+        { "id": "SA-1-3", "label": "Clause 3", "text": "The clinic dashboard shows appointments, no-shows and a weekly summary sent on Monday mornings." },
+        { "id": "SA-1-4", "label": "Clause 4", "text": "The listing panel shows the clinic's Google listing: opening hours, reviews and photos. Editing the listing is not included." },
+        { "id": "SA-1-5", "label": "Clause 5", "text": "WhatsApp reminders are sent 24 hours before each appointment." },
+        { "id": "SA-1-6", "label": "Clause 6", "text": "Invoices are due within 14 days." }
+      ]
+    }
+  ],
+  "conditions": [
+    { "id": "COND-Q3", "label": "the client approved Q-3" }
+  ],
+  "commitments": [
+    {
+      "id": "C-DASH-FREE",
+      "deliverable": "D-DASH",
+      "effect": "NO_CHARGE",
+      "covers": ["design_tweak"],
+      "source": "M-0712",
+      "quote": "tweaks to the final design are on us",
+      "conditions": []
+    },
+    {
+      "id": "C-DASH-QUOTE-IT",
+      "deliverable": "D-DASH",
+      "effect": "CHARGE_INTENT",
+      "covers": ["design_tweak", "new_feature"],
+      "source": "M-0922",
+      "quote": "quote the new dashboard changes",
+      "conditions": []
+    },
+    {
+      "id": "C-LIST-EXCL",
+      "deliverable": "D-LIST",
+      "effect": "EXCLUDED",
+      "covers": ["new_feature", "design_tweak"],
+      "forbids": ["write_external"],
+      "sourceClause": "SA-1-4",
+      "quote": "Editing the listing is not included.",
+      "conditions": []
+    },
+    {
+      "id": "C-LIST-DRAFT-FREE",
+      "deliverable": "D-LIST",
+      "effect": "NO_CHARGE",
+      "covers": ["new_feature"],
+      "source": "M-0929",
+      "quote": "we could probably do the listing editing for free",
+      "conditions": []
+    },
+    {
+      "id": "C-WA-FREE",
+      "deliverable": "D-WA",
+      "effect": "NO_CHARGE",
+      "covers": ["design_tweak"],
+      "source": "M-0814",
+      "quote": "we'll do the WhatsApp template tweak free",
+      "conditions": ["COND-Q3"]
+    }
+  ],
+  "approvals": [
+    {
+      "id": "PA-LIST",
+      "deliverable": "D-LIST",
+      "covers": ["new_feature"],
+      "amount": 250,
+      "currency": "USD",
+      "source": "M-1002",
+      "quote": "Approved, go ahead with the listing editing for USD 250.",
+      "link": "FOR-PA-LIST"
+    }
+  ],
+  "quotes": [
+    {
+      "id": "Q-DEMO",
+      "at": "2026-10-05T10:00:00Z",
+      "title": "October changes for Brightsmile Dental",
+      "lines": [
+        { "id": "Q-DEMO-1", "n": 1, "text": "Apply the new dashboard design", "changeKind": "design_tweak", "hours": 6, "touches": [] },
+        { "id": "Q-DEMO-2", "n": 2, "text": "Let staff publish edits to the Google listing", "changeKind": "new_feature", "hours": 10, "touches": ["write_external"] },
+        { "id": "Q-DEMO-3", "n": 3, "text": "WhatsApp reminder template tweak", "changeKind": "design_tweak", "hours": 3, "touches": [] }
+      ]
+    }
+  ]
+}

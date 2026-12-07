@@ -60,6 +60,9 @@ function printVerdict(v: Verdict): void {
     console.log("  Outranked:");
     for (const e of v.committed.overridden) console.log(evLine(e));
   }
+  const a = v.authorised.approval;
+  if (a) console.log(`  Price approved: "${a.quote}"
+      ${a.speaker}, ${day(a.at)}  [${a.messageId}]`);
   if (v.question) console.log(`  Question: ${v.question}`);
   if (v.decisiveLinks.length) {
     console.log(`  Links this answer depends on (try --without <id>):`);

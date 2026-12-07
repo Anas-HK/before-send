@@ -52,7 +52,7 @@ export function checkLine(store: Store, line: QuoteLineIn, asOf: string): Verdic
   const resolution: Resolution = resolveLine(store, line.text, asOf);
   const gathered =
     resolution.kind === "one"
-      ? gatherEvidence(store, resolution.deliverableId, asOf)
+      ? gatherEvidence(store, resolution.deliverableId, line, asOf)
       : { evidence: [], policies: [], approvals: [] };
   return decide({ line, asOf, resolution, ...gathered });
 }
