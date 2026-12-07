@@ -16,9 +16,15 @@ export function QuoteSheet({ check, selected, onSelect, whatIf }: Props) {
   return (
     <section className="sheet" aria-label={`Draft quote ${check.quoteId}`}>
       <header className="sheet__head">
-        <p className="sheet__kicker">Draft quote {check.quoteId}, not sent yet</p>
+        <p className="sheet__kicker">
+          Draft quote {check.quoteId}, dated {date(check.quoteAt)}, not sent yet
+        </p>
         <h1 className="sheet__title">{check.title}</h1>
-        <p className="sheet__meta">Dated {date(check.quoteAt)}. Checked against everything said up to that day.</p>
+        <p className={`sheet__meta ${check.asOf === check.quoteAt ? "" : "sheet__meta--past"}`} data-testid="as-of">
+          {check.asOf === check.quoteAt
+            ? `Checked as of ${date(check.asOf)}, with everything said up to that day.`
+            : `Checked as of ${date(check.asOf)}, with only what had been said by then.`}
+        </p>
       </header>
       <ol className="lines">
         {check.verdicts.map((v, i) => {

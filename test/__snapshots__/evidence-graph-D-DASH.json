@@ -1,0 +1,155 @@
+{
+  "nodes": [
+    {
+      "id": "A-DASH-CLINIC",
+      "kind": "Alias",
+      "label": "\"Clinic dashboard\""
+    },
+    {
+      "id": "A-DASH-NEW",
+      "kind": "Alias",
+      "label": "\"new dashboard\""
+    },
+    {
+      "id": "A-DASH-P19",
+      "kind": "Alias",
+      "label": "\"Proposal 19\""
+    },
+    {
+      "id": "A-DASH-V4",
+      "kind": "Alias",
+      "label": "\"Design v4\""
+    },
+    {
+      "id": "C-DASH-FREE",
+      "kind": "Commitment",
+      "label": "\"tweaks to the final design are on us\""
+    },
+    {
+      "id": "C-DASH-QUOTE-IT",
+      "kind": "Commitment",
+      "label": "\"quote the new dashboard changes\""
+    },
+    {
+      "id": "D-DASH",
+      "kind": "Deliverable",
+      "label": "Clinic dashboard"
+    },
+    {
+      "id": "M-0603",
+      "kind": "Message",
+      "label": "M-0603, sent, 3 Jun"
+    },
+    {
+      "id": "M-0710",
+      "kind": "Message",
+      "label": "M-0710, from the client, 10 Jul"
+    },
+    {
+      "id": "M-0712",
+      "kind": "Message",
+      "label": "M-0712, sent, 12 Jul"
+    },
+    {
+      "id": "M-0920",
+      "kind": "Message",
+      "label": "M-0920, from the client, 20 Sep"
+    },
+    {
+      "id": "M-0922",
+      "kind": "Message",
+      "label": "M-0922, internal note, 22 Sep"
+    },
+    {
+      "id": "P-SAM",
+      "kind": "Party",
+      "label": "Sam Ortiz"
+    }
+  ],
+  "links": [
+    {
+      "id": "ABOUT-C-DASH-FREE",
+      "type": "ABOUT",
+      "from": "C-DASH-FREE",
+      "to": "D-DASH"
+    },
+    {
+      "id": "ABOUT-C-DASH-QUOTE-IT",
+      "type": "ABOUT",
+      "from": "C-DASH-QUOTE-IT",
+      "to": "D-DASH"
+    },
+    {
+      "id": "BY-M-0712",
+      "type": "BY",
+      "from": "M-0712",
+      "to": "P-SAM"
+    },
+    {
+      "id": "BY-M-0922",
+      "type": "BY",
+      "from": "M-0922",
+      "to": "P-SAM"
+    },
+    {
+      "id": "FROM-A-DASH-CLINIC",
+      "type": "FROM",
+      "from": "A-DASH-CLINIC",
+      "to": "M-0603"
+    },
+    {
+      "id": "FROM-A-DASH-NEW",
+      "type": "FROM",
+      "from": "A-DASH-NEW",
+      "to": "M-0920"
+    },
+    {
+      "id": "FROM-A-DASH-P19",
+      "type": "FROM",
+      "from": "A-DASH-P19",
+      "to": "M-0603"
+    },
+    {
+      "id": "FROM-A-DASH-V4",
+      "type": "FROM",
+      "from": "A-DASH-V4",
+      "to": "M-0710"
+    },
+    {
+      "id": "FROM-C-DASH-FREE",
+      "type": "FROM",
+      "from": "C-DASH-FREE",
+      "to": "M-0712"
+    },
+    {
+      "id": "FROM-C-DASH-QUOTE-IT",
+      "type": "FROM",
+      "from": "C-DASH-QUOTE-IT",
+      "to": "M-0922"
+    },
+    {
+      "id": "NAMES-clinic-dashboard",
+      "type": "NAMES",
+      "from": "A-DASH-CLINIC",
+      "to": "D-DASH"
+    },
+    {
+      "id": "NAMES-design-v4",
+      "type": "NAMES",
+      "from": "A-DASH-V4",
+      "to": "D-DASH"
+    },
+    {
+      "id": "NAMES-new-dashboard",
+      "type": "NAMES",
+      "from": "A-DASH-NEW",
+      "to": "D-DASH"
+    },
+    {
+      "id": "NAMES-proposal-19",
+      "type": "NAMES",
+      "from": "A-DASH-P19",
+      "to": "D-DASH"
+    }
+  ]
+}

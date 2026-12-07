@@ -59,7 +59,9 @@ export function provenance(e: Ev): string {
         : e.source.status === "INTERNAL"
           ? `internal note, ${date(e.at)}`
           : `from the client, ${date(e.at)}`;
-  return `${e.source.speaker}, ${e.source.channel}, ${how}`;
+  // An internal note's channel is "internal": say it once.
+  const channel = e.source.status === "INTERNAL" && e.source.channel === "internal" ? "" : `${e.source.channel}, `;
+  return `${e.source.speaker}, ${channel}${how}`;
 }
 
 /** Why an outranked piece of evidence did not decide the line. */

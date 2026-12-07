@@ -1,0 +1,94 @@
+{
+  "nodes": [
+    {
+      "id": "A-WA-SHORT",
+      "kind": "Alias",
+      "label": "\"WhatsApp template\""
+    },
+    {
+      "id": "A-WA-TEMPLATE",
+      "kind": "Alias",
+      "label": "\"WhatsApp reminder template\""
+    },
+    {
+      "id": "C-WA-FREE",
+      "kind": "Commitment",
+      "label": "\"If you approve the SMS quote (Q-3) we'll do the WhatsApp template tweak free.\""
+    },
+    {
+      "id": "COND-Q3",
+      "kind": "Condition",
+      "label": "if the client approved Q-3"
+    },
+    {
+      "id": "D-WA",
+      "kind": "Deliverable",
+      "label": "WhatsApp reminder template"
+    },
+    {
+      "id": "M-0618",
+      "kind": "Message",
+      "label": "M-0618, sent, 18 Jun"
+    },
+    {
+      "id": "M-0814",
+      "kind": "Message",
+      "label": "M-0814, sent, 14 Aug"
+    },
+    {
+      "id": "P-SAM",
+      "kind": "Party",
+      "label": "Sam Ortiz"
+    }
+  ],
+  "links": [
+    {
+      "id": "ABOUT-C-WA-FREE",
+      "type": "ABOUT",
+      "from": "C-WA-FREE",
+      "to": "D-WA"
+    },
+    {
+      "id": "BY-M-0814",
+      "type": "BY",
+      "from": "M-0814",
+      "to": "P-SAM"
+    },
+    {
+      "id": "FROM-A-WA-SHORT",
+      "type": "FROM",
+      "from": "A-WA-SHORT",
+      "to": "M-0618"
+    },
+    {
+      "id": "FROM-A-WA-TEMPLATE",
+      "type": "FROM",
+      "from": "A-WA-TEMPLATE",
+      "to": "M-0618"
+    },
+    {
+      "id": "FROM-C-WA-FREE",
+      "type": "FROM",
+      "from": "C-WA-FREE",
+      "to": "M-0814"
+    },
+    {
+      "id": "NAMES-whatsapp-reminder-template",
+      "type": "NAMES",
+      "from": "A-WA-TEMPLATE",
+      "to": "D-WA"
+    },
+    {
+      "id": "NAMES-whatsapp-template",
+      "type": "NAMES",
+      "from": "A-WA-SHORT",
+      "to": "D-WA"
+    },
+    {
+      "id": "REQUIRES-C-WA-FREE-COND-Q3",
+      "type": "REQUIRES",
+      "from": "C-WA-FREE",
+      "to": "COND-Q3"
+    }
+  ]
+}

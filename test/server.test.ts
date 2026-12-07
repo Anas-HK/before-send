@@ -80,6 +80,32 @@ describe("HTTP API", () => {
     const r = await get("/api/messages/M-0712");
     expect(r.body).toMatchObject({ id: "M-0712", speaker: "Sam Ortiz", status: "SENT", at: "2026-07-12T16:40:00Z" });
   });
+
+  it("timeline returns each moment a fact took effect, ending at the quote's answers", async () => {
+    const r = await get("/api/quotes/Q-DEMO/timeline");
+    expect(r.status).toBe(200);
+    expect(r.body.quoteAt).toBe("2026-10-05T10:00:00Z");
+    expect(r.body.start.verdicts.map((v: any) => v.recommendation)).toEqual(["ASK", "ASK", "ASK"]);
+    const last = r.body.events.at(-1);
+    expect(last.at).toBe("2026-10-02T09:15:00Z");
+    expect(last.verdicts.map((v: any) => v.recommendation)).toEqual(["NO_CHARGE", "CHARGE", "ASK"]);
+    expect(last.facts[0]).toMatchObject({ kind: "approval", source: "M-1002" });
+  });
+
+  it("an unknown quote's timeline is a 404 with a plain message", async () => {
+    const r = await get("/api/quotes/NOPE/timeline");
+    expect(r.status).toBe(404);
+    expect(r.body.error).toContain('No quote "NOPE"');
+  });
+
+  it("check and what-if accept an as-of moment from the timeline", async () => {
+    const check = await get("/api/quotes/Q-DEMO/check?asOf=2026-09-19T23:59:00Z");
+    expect(check.body.asOf).toBe("2026-09-19T23:59:00Z");
+    expect(check.body.verdicts.map((v: any) => v.recommendation)).toEqual(["ASK", "ASK", "ASK"]);
+    const w = await get("/api/quotes/Q-DEMO/what-if?link=ACCEPTED-SA-1&asOf=2026-10-02T09:15:00Z");
+    expect(w.body.before.verdicts[1].recommendation).toBe("CHARGE");
+    expect(w.body.without.verdicts[1].recommendation).toBe("ASK");
+  });
 });
 
 describe("local-only safety", () => {

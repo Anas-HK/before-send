@@ -1,0 +1,183 @@
+{
+  "nodes": [
+    {
+      "id": "A-LIST-GOOGLE",
+      "kind": "Alias",
+      "label": "\"Google listing\""
+    },
+    {
+      "id": "A-LIST-PANEL",
+      "kind": "Alias",
+      "label": "\"listing panel\""
+    },
+    {
+      "id": "C-LIST-DRAFT-FREE",
+      "kind": "Commitment",
+      "label": "\"we could probably do the listing editing for free\""
+    },
+    {
+      "id": "C-LIST-EXCL",
+      "kind": "Commitment",
+      "label": "\"Editing the listing is not included.\""
+    },
+    {
+      "id": "D-LIST",
+      "kind": "Deliverable",
+      "label": "Listing panel"
+    },
+    {
+      "id": "M-0601",
+      "kind": "Message",
+      "label": "M-0601, from the client, 1 Jun"
+    },
+    {
+      "id": "M-0605",
+      "kind": "Message",
+      "label": "M-0605, sent, 5 Jun"
+    },
+    {
+      "id": "M-0610",
+      "kind": "Message",
+      "label": "M-0610, from the client, 10 Jun"
+    },
+    {
+      "id": "M-0929",
+      "kind": "Message",
+      "label": "M-0929, draft, never sent, 29 Sep"
+    },
+    {
+      "id": "M-1002",
+      "kind": "Message",
+      "label": "M-1002, from the client, 2 Oct"
+    },
+    {
+      "id": "P-MARA",
+      "kind": "Party",
+      "label": "Mara Quinn"
+    },
+    {
+      "id": "P-SAM",
+      "kind": "Party",
+      "label": "Sam Ortiz"
+    },
+    {
+      "id": "PA-LIST",
+      "kind": "PriceApproval",
+      "label": "USD 250 approved"
+    },
+    {
+      "id": "SA-1",
+      "kind": "Document",
+      "label": "Service agreement, phase one"
+    },
+    {
+      "id": "SA-1-4",
+      "kind": "Clause",
+      "label": "Clause 4"
+    }
+  ],
+  "links": [
+    {
+      "id": "ABOUT-C-LIST-DRAFT-FREE",
+      "type": "ABOUT",
+      "from": "C-LIST-DRAFT-FREE",
+      "to": "D-LIST"
+    },
+    {
+      "id": "ABOUT-C-LIST-EXCL",
+      "type": "ABOUT",
+      "from": "C-LIST-EXCL",
+      "to": "D-LIST"
+    },
+    {
+      "id": "ACCEPTED-SA-1",
+      "type": "ACCEPTED_IN",
+      "from": "SA-1",
+      "to": "M-0610"
+    },
+    {
+      "id": "BY-M-0605",
+      "type": "BY",
+      "from": "M-0605",
+      "to": "P-SAM"
+    },
+    {
+      "id": "BY-M-0610",
+      "type": "BY",
+      "from": "M-0610",
+      "to": "P-MARA"
+    },
+    {
+      "id": "BY-M-0929",
+      "type": "BY",
+      "from": "M-0929",
+      "to": "P-SAM"
+    },
+    {
+      "id": "BY-M-1002",
+      "type": "BY",
+      "from": "M-1002",
+      "to": "P-MARA"
+    },
+    {
+      "id": "FOR-PA-LIST",
+      "type": "FOR",
+      "from": "PA-LIST",
+      "to": "D-LIST"
+    },
+    {
+      "id": "FROM-A-LIST-GOOGLE",
+      "type": "FROM",
+      "from": "A-LIST-GOOGLE",
+      "to": "M-0601"
+    },
+    {
+      "id": "FROM-A-LIST-PANEL",
+      "type": "FROM",
+      "from": "A-LIST-PANEL",
+      "to": "M-0601"
+    },
+    {
+      "id": "FROM-C-LIST-DRAFT-FREE",
+      "type": "FROM",
+      "from": "C-LIST-DRAFT-FREE",
+      "to": "M-0929"
+    },
+    {
+      "id": "FROM-C-LIST-EXCL",
+      "type": "FROM",
+      "from": "C-LIST-EXCL",
+      "to": "SA-1-4"
+    },
+    {
+      "id": "FROM-PA-LIST",
+      "type": "FROM",
+      "from": "PA-LIST",
+      "to": "M-1002"
+    },
+    {
+      "id": "NAMES-google-listing",
+      "type": "NAMES",
+      "from": "A-LIST-GOOGLE",
+      "to": "D-LIST"
+    },
+    {
+      "id": "NAMES-listing-panel",
+      "type": "NAMES",
+      "from": "A-LIST-PANEL",
+      "to": "D-LIST"
+    },
+    {
+      "id": "PART-SA-1-4",
+      "type": "PART_OF",
+      "from": "SA-1-4",
+      "to": "SA-1"
+    },
+    {
+      "id": "SENT-SA-1",
+      "type": "SENT_IN",
+      "from": "SA-1",
+      "to": "M-0605"
+    }
+  ]
+}

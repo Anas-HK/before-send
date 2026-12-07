@@ -183,3 +183,50 @@ export interface Verdict {
   rulesFired: string[];
   decisiveLinks: DecisiveLink[];
 }
+
+// The quote's timeline: the checker run as of each moment a fact took effect.
+export type FactKind = "name" | "commitment" | "agreement-sent" | "accepted" | "condition" | "approval";
+
+export interface Fact {
+  kind: FactKind;
+  at: string;
+  /** The message the fact comes from. */
+  source: string;
+  label: string;
+  /** The items (deliverable ids) the fact is about. */
+  items: string[];
+}
+
+export interface LineState {
+  n: number;
+  recommendation: Verdict["recommendation"];
+  question?: string;
+}
+
+export interface Step {
+  asOf: string;
+  verdicts: LineState[];
+}
+
+export interface Change {
+  n: number;
+  from: Verdict["recommendation"];
+  to: Verdict["recommendation"];
+}
+
+export interface TimelineEvent {
+  at: string;
+  facts: Fact[];
+  /** Every line, as of this moment. */
+  verdicts: LineState[];
+  /** Lines whose answer, question or evidence changed at this moment. */
+  changes: Change[];
+}
+
+export interface Timeline {
+  quoteId: string;
+  quoteAt: string;
+  /** Just before the first fact. */
+  start: Step;
+  events: TimelineEvent[];
+}

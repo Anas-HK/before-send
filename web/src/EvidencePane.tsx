@@ -1,4 +1,5 @@
-import type { LineVerdict, WhatIf } from "./api.ts";
+import { useEffect, useRef } from "react";
+import type { LineVerdict, Verdict, WhatIf } from "./api.ts";
 import { EvidenceGraph } from "./EvidenceGraph.tsx";
 import { ApprovalLetter, Letter } from "./Letter.tsx";
 import { SAY, stampClass, whyOutranked } from "./words.ts";
@@ -11,7 +12,7 @@ interface Props {
   onRestore: () => void;
 }
 
-function matchSentence(v: LineVerdict): string {
+function matchSentence(v: Verdict): string {
   const r = v.resolution;
   if (r.kind === "one") {
     const names = r.via.map((x) => `"${x.aliasText}"`);
@@ -26,6 +27,13 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
   const lineIndex = v.n;
   const without = whatIf?.without.verdicts.find((x) => x.n === lineIndex) ?? null;
   const explanation = whatIf ? whatIf.explanations[whatIf.before.verdicts.findIndex((x) => x.n === lineIndex)] : null;
+  // During a what-if, everything above the link list describes the line as it
+  // stands WITHOUT the link; the list itself stays the real answer's links.
+  const shown: Verdict = without ?? v;
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (whatIf) result.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [whatIf]);
 
   return (
     <section className="pane" aria-label={`Evidence for line ${v.n}`} data-testid="evidence">
@@ -33,39 +41,44 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
         <h2 className="pane__title">
           Line {v.n}: {v.text}
         </h2>
-        <p className="pane__match">{matchSentence(v)}</p>
+        <p className="pane__match">{matchSentence(shown)}</p>
+        {whatIf && (
+          <p className="pane__whatif" data-testid="what-if-banner">
+            Shown without the link: {whatIf.link.label}. Nothing is saved.
+          </p>
+        )}
       </header>
 
-      {v.committed.supporting.length > 0 && (
+      {shown.committed.supporting.length > 0 && (
         <div className="pane__block">
-          <h3>{v.recommendation === "CHARGE" ? "What the client accepted" : "What decides it"}</h3>
-          {v.committed.supporting.map((e) => (
-            <Letter key={e.commitmentId} e={e} tone={v.recommendation} />
+          <h3>{shown.recommendation === "CHARGE" ? "What the client accepted" : "What decides it"}</h3>
+          {shown.committed.supporting.map((e) => (
+            <Letter key={e.commitmentId} e={e} tone={shown.recommendation} />
           ))}
-          <ApprovalLetter v={v} />
+          <ApprovalLetter v={shown} />
         </div>
       )}
 
-      {v.committed.conflicting.length > 0 && (
+      {shown.committed.conflicting.length > 0 && (
         <div className="pane__block">
           <h3>What it conflicts with</h3>
-          {v.committed.conflicting.map((e) => (
+          {shown.committed.conflicting.map((e) => (
             <Letter key={e.commitmentId} e={e} tone="ASK" />
           ))}
         </div>
       )}
 
-      {v.question && v.recommendation === "ASK" && (
+      {shown.question && shown.recommendation === "ASK" && (
         <div className="pane__block">
           <h3>Ask before sending</h3>
-          <p className="sticky sticky--large">{v.question}</p>
+          <p className="sticky sticky--large">{shown.question}</p>
         </div>
       )}
 
-      {v.committed.overridden.length > 0 && (
+      {shown.committed.overridden.length > 0 && (
         <div className="pane__block pane__block--quiet">
           <h3>Outranked</h3>
-          {v.committed.overridden.map((e) => (
+          {shown.committed.overridden.map((e) => (
             <Letter key={e.commitmentId} e={e} tone="muted" note={whyOutranked(e)} />
           ))}
         </div>
@@ -74,7 +87,7 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
       {v.graph && (
         <div className="pane__block">
           <h3>How the line reaches its evidence</h3>
-          <EvidenceGraph graph={v.graph} verdict={v} removedLinkId={whatIf?.link.id ?? null} />
+          <EvidenceGraph graph={v.graph} verdict={shown} removedLinkId={whatIf?.link.id ?? null} />
         </div>
       )}
 
@@ -111,7 +124,7 @@ export function EvidencePane({ v, whatIf, busyLink, onRemove, onRestore }: Props
             })}
           </ul>
           {whatIf && without && (
-            <div className="whatif" role="status" data-testid="what-if-result">
+            <div className="whatif" role="status" data-testid="what-if-result" ref={result}>
               <p className="whatif__answer">
                 Without that link this line is <span className={stampClass(without.recommendation)}>{SAY[without.recommendation]}</span>
               </p>

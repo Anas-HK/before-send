@@ -28,7 +28,7 @@ export interface WhatIfCheck {
   explanations: string[];
 }
 
-function loadQuote(store: Store, quoteId: string) {
+export function loadQuote(store: Store, quoteId: string) {
   const rows = store.run(
     `MATCH (q:Quote {id: $id})-[:HAS_LINE]->(l:QuoteLine)
      RETURN q.title AS title, q.at AS at, l.id AS id, l.n AS n, l.text AS text,

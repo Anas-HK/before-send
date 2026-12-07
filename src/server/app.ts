@@ -7,6 +7,7 @@ import type { Store } from "../graph/db.ts";
 import { iso } from "../graph/time.ts";
 import { checkQuote, whatIfCheck } from "../engine/check.ts";
 import { evidenceGraph } from "../engine/evidence-graph.ts";
+import { quoteTimeline } from "../engine/timeline.ts";
 import { ENGINE_VERSION, ROOT } from "../paths.ts";
 import { buildMcpServer } from "./mcp.ts";
 
@@ -69,6 +70,14 @@ export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } =
           graph: v.resolution.kind === "one" ? evidenceGraph(holder.current, v.resolution.deliverableId) : null,
         })),
       });
+    } catch (e) {
+      fail(res, e, 404);
+    }
+  });
+
+  app.get("/api/quotes/:id/timeline", (req, res) => {
+    try {
+      res.json(quoteTimeline(holder.current, req.params.id));
     } catch (e) {
       fail(res, e, 404);
     }
