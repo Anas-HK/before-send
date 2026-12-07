@@ -1,6 +1,8 @@
 // npm run experiment:edges  ->  results/edge-removal.md and .json
 // Runs on a temp copy of the committed store; the committed files are never
 // opened for writing.
+// First: refuse an unsupported machine before Relate's native library loads.
+import "../src/preflight.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { copyStoreToTemp, openStore } from "../src/graph/db.ts";

@@ -3,6 +3,8 @@
 // Without --store, the committed store (data/store) is used: opened read-only
 // for a plain check, or copied to a temp folder first for a what-if, so the
 // committed files are never opened for writing.
+// First: refuse an unsupported machine before Relate's native library loads.
+import "../src/preflight.ts";
 import { parseArgs } from "node:util";
 import { isAbsolute, resolve } from "node:path";
 import { copyStoreToTemp, openStore } from "../src/graph/db.ts";

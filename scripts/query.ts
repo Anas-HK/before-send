@@ -1,5 +1,7 @@
 // npm run query -- "<cypher>"   Run any read query against the committed
 // store, opened read-only, and print the rows as a table.
+// First: refuse an unsupported machine before Relate's native library loads.
+import "../src/preflight.ts";
 import { CypherDateTime } from "@relate/relate";
 import { openStore } from "../src/graph/db.ts";
 import { iso } from "../src/graph/time.ts";

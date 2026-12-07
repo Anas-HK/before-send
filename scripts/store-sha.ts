@@ -1,4 +1,6 @@
 // Print the canonical dump hash of a store, opened read-only.
+// First: refuse an unsupported machine before Relate's native library loads.
+import "../src/preflight.ts";
 import { parseArgs } from "node:util";
 import { isAbsolute, resolve } from "node:path";
 import { openStore } from "../src/graph/db.ts";

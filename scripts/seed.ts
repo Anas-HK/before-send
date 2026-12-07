@@ -5,6 +5,8 @@
 // succeeds does it replace the old store. A malformed story never leaves the
 // existing store broken. (@relate/relate 1.5.0 cannot close a store, so the
 // build runs in a child process: its exit releases the store for the swap.)
+// First: refuse an unsupported machine before Relate's native library loads.
+import "../src/preflight.ts";
 import { existsSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { spawnSync } from "node:child_process";

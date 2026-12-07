@@ -255,6 +255,7 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 | `Port 8787 is already in use` | Another copy is running, or the port is taken. Start on another port: `BEFORE_SEND_PORT=8788 npm --prefix before-send start` (PowerShell: `$env:BEFORE_SEND_PORT=8788; npm --prefix before-send start`) |
 | `Could not open the store ... internal error` | The store's `.relate.lock` files are missing (some copy tools skip dotfiles). Restore them: `git -C before-send checkout -- data/store` |
 | npm warns about install scripts for `koffi` or `esbuild` | Harmless: the native builds arrive as platform packages, no script needs to run |
+| `before-send cannot start on this Linux: ... needs glibc 2.39 or newer` (or ``version `GLIBC_2.39' not found`` from another entry point) | The pinned Relate 1.5.0 Linux library needs glibc 2.39: Ubuntu 24.04 or newer, Debian 13 or newer. Ubuntu 22.04 and Debian 12 are too old. Use a newer Linux, macOS or Windows |
 | An unsupported platform | Relate ships prebuilt for macOS (arm64, x64), Linux (x64, arm64) and Windows (x64) |
 
 ## Limits
