@@ -30,7 +30,9 @@ export function significantWords(text: string): string[] {
 }
 
 export function buildFtQuery(text: string): string | null {
-  const terms = [...new Set(significantWords(text))].slice(0, 8);
+  // Every significant word: a name near the end of a long line must still be
+  // found. A line is at most 200 characters, so this stays a short query.
+  const terms = [...new Set(significantWords(text))].slice(0, 40);
   if (terms.length === 0) return null;
   return terms.map((w) => (w.length >= 5 ? `${w}~1` : w)).join(" OR ");
 }

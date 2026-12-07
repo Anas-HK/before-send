@@ -189,6 +189,16 @@ describe("decision table", () => {
       const v = decide(bundle({ line: { ...crossing, text: "Do the thing for $250" }, evidence: [clause()], approvals: [approved] }));
       expect(v.recommendation).toBe("CHARGE");
     });
+    it("an approval an earlier line of the quote already uses -> ASK, never a second charge", () => {
+      const v = decide(
+        bundle({ line: crossing, evidence: [clause()], approvals: [approved], usedApprovals: [{ id: "PA-1", line: 2 }] }),
+      );
+      expect(v.recommendation).toBe("ASK");
+      expect(v.rulesFired).toContain("A5-approval-used");
+      expect(v.question).toBe(
+        `The client's USD 250 approval for "thing" (M-PA) already covers line 2 of this quote. Is this more work the client must approve?`,
+      );
+    });
     it("an approval dated after the check date counts as pending", () => {
       const v = decide(bundle({ line: crossing, evidence: [clause()], approvals: [approved], asOf: "2026-09-01T00:00:00Z" }));
       expect(v.recommendation).toBe("ASK");

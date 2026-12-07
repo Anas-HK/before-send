@@ -208,12 +208,12 @@ describe("MCP endpoint", () => {
     const c = await mcpClient();
     const out = toolJson(await c.callTool({ name: "check_quote", arguments: { quoteId: "Q-DEMO" } }));
     expect(out.lines.map((l: any) => l.recommendation)).toEqual(["NO_CHARGE", "CHARGE", "ASK"]);
-    expect(out.lines[0].evidence[0]).toMatchObject({ quote: "tweaks to the final design are on us", source: "M-0712" });
+    expect(out.lines[0].evidence[0]).toMatchObject({ quote: "Once it's live, tweaks to the final design are on us", source: "M-0712" });
     expect(out.lines[2].question).toBe("Has the client approved the SMS quote (Q-3)?");
     await c.close();
   });
 
-  it("check_line checks a line of your own", async () => {
+  it("check_line checks a line of your own, as if added to the quote: line 2 already uses the approval", async () => {
     const client = await mcpClient();
     const r = toolJson(
       await client.callTool({
@@ -221,8 +221,8 @@ describe("MCP endpoint", () => {
         arguments: { quoteId: "Q-DEMO", text: "Let staff edit the Google listing hours", changeKind: "new_feature", touchesOutsideSystem: true },
       }),
     );
-    expect(r.recommendation).toBe("CHARGE");
-    expect(r.priceApproval.source).toBe("M-1002");
+    expect(r.recommendation).toBe("ASK");
+    expect(r.approvalNotFitting).toMatchObject({ source: "M-1002", why: "the approval already covers line 2 of this quote" });
     await client.close();
   });
 

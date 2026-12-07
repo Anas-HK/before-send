@@ -84,6 +84,20 @@ export function explainChange(before: Verdict, after: Verdict, link: LinkInfo): 
     );
   }
 
+  if (link.type === "SATISFIED_BY" || link.type === "FAILED_BY") {
+    const promise = [...before.committed.supporting, ...before.committed.conflicting, ...before.committed.overridden].find(
+      (e) => e.conditions.some((c) => c.settled?.linkId === link.id),
+    );
+    const condition = promise?.conditions.find((c) => c.settled?.linkId === link.id);
+    if (promise && condition) {
+      return (
+        `${change} Without this link, nothing in the history records that ${condition.label}, so ` +
+        `${describeSource(promise)} "${promise.quote}" holds only once that happens.` +
+        then(after)
+      );
+    }
+  }
+
   if (link.type === "REQUIRES") {
     const promise = before.committed.supporting.find((e) => e.conditions.some((c) => c.linkId === link.id));
     const condition = promise?.conditions.find((c) => c.linkId === link.id);

@@ -1,6 +1,6 @@
 {
   "quoteId": "Q-DEMO",
-  "storeSha": "de556895e7db9db11f531312cc8dd5807cfa99bcdf6e22f5d7cd0a043990cd7e",
+  "storeSha": "cb6c58f6b70a918111dddd5f4d0cbe5d829a6f288038f0c01c6aa9b9f9387eb3",
   "engineVersion": "0.1.0",
   "rows": [
     {
@@ -8,12 +8,12 @@
       "lineText": "Apply the new dashboard design",
       "linkId": "ABOUT-C-DASH-FREE",
       "linkType": "ABOUT",
-      "link": "the commitment \"tweaks to the final design are on us\" is about Clinic dashboard",
+      "link": "the commitment \"Once it's live, tweaks to the final design are on us\" is about Clinic dashboard",
       "before": "NO_CHARGE",
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?",
-      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"tweaks to the final design are on us\" no longer counts as evidence for this line. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
+      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" no longer counts as evidence for this line. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
     },
     {
       "line": 1,
@@ -36,7 +36,7 @@
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?",
-      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"tweaks to the final design are on us\" no longer counts as evidence for this line. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
+      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" no longer counts as evidence for this line. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
     },
     {
       "line": 1,
@@ -98,12 +98,12 @@
       "lineText": "Apply the new dashboard design",
       "linkId": "FROM-C-DASH-FREE",
       "linkType": "FROM",
-      "link": "\"tweaks to the final design are on us\" is quoted from M-0712",
+      "link": "\"Once it's live, tweaks to the final design are on us\" is quoted from M-0712",
       "before": "NO_CHARGE",
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?",
-      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"tweaks to the final design are on us\" no longer counts as evidence for this line. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
+      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" no longer counts as evidence for this line. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
     },
     {
       "line": 1,
@@ -148,7 +148,7 @@
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "Is \"new dashboard\" the same item as Clinic dashboard?",
-      "why": "NO CHARGE becomes ASK. Without this link, \"new dashboard\" no longer leads to Clinic dashboard, so the 2026-07-12 message \"tweaks to the final design are on us\" no longer applies to this line. Missing evidence is never a reason to charge. The checker now asks: Is \"new dashboard\" the same item as Clinic dashboard?"
+      "why": "NO CHARGE becomes ASK. Without this link, \"new dashboard\" no longer leads to Clinic dashboard, so the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" no longer applies to this line. Missing evidence is never a reason to charge. The checker now asks: Is \"new dashboard\" the same item as Clinic dashboard?"
     },
     {
       "line": 1,
@@ -160,6 +160,30 @@
       "after": "NO_CHARGE",
       "change": "unchanged",
       "why": "Removing this link (\"Proposal 19\" names Clinic dashboard) does not change the answer: still NO CHARGE. Another name still leads to Clinic dashboard."
+    },
+    {
+      "line": 1,
+      "lineText": "Apply the new dashboard design",
+      "linkId": "REQUIRES-C-DASH-FREE-COND-LIVE",
+      "linkType": "REQUIRES",
+      "link": "\"Once it's live, tweaks to the final design are on us\" holds only if the agency launched the dashboard",
+      "before": "NO_CHARGE",
+      "after": "ASK",
+      "change": "to ASK",
+      "questionAfter": "The promise says \"Once it's live\", but nothing in the history records whether that has happened. Has it?",
+      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" no longer depends on whether the agency launched the dashboard, so it binds as an unconditional promise. The checker now asks: The promise says \"Once it's live\", but nothing in the history records whether that has happened. Has it?"
+    },
+    {
+      "line": 1,
+      "lineText": "Apply the new dashboard design",
+      "linkId": "SATISFIED_BY-COND-LIVE",
+      "linkType": "SATISFIED_BY",
+      "link": "\"the agency launched the dashboard\" is met by M-0805",
+      "before": "NO_CHARGE",
+      "after": "ASK",
+      "change": "to ASK",
+      "questionAfter": "Has the agency launched the dashboard?",
+      "why": "NO CHARGE becomes ASK. Without this link, nothing in the history records that the agency launched the dashboard, so the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" holds only once that happens. The checker now asks: Has the agency launched the dashboard?"
     },
     {
       "line": 2,
@@ -467,9 +491,9 @@
   "summary": [
     {
       "line": 1,
-      "links": 14,
-      "changed": 4,
-      "toAsk": 4,
+      "links": 16,
+      "changed": 6,
+      "toAsk": 6,
       "toNoCharge": 0,
       "toCharge": 0,
       "newQuestion": 0

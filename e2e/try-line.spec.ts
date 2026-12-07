@@ -15,7 +15,7 @@ test("the Design v4 example is NO CHARGE, decided by the July promise", async ({
   await page.getByTestId("try-result").click();
   const evidence = page.getByTestId("evidence");
   await expect(evidence).toContainText('The line uses the name "Design v4", which the project history links to Clinic dashboard.');
-  await expect(evidence.locator("mark").first()).toHaveText("tweaks to the final design are on us");
+  await expect(evidence.locator("mark").first()).toHaveText("Once it's live, tweaks to the final design are on us");
   await expect(evidence).toContainText("What-if works on the quote's own lines");
   await expect(page.getByTestId("try-result")).toBeInViewport();
   await expect(evidence).toHaveAttribute("aria-label", "Evidence for your line");
@@ -29,11 +29,13 @@ test("a typed line no name in the history matches is ASK, with the question", as
   await expect(page.getByTestId("try-result")).toContainText("Nothing in the project history names it");
 });
 
-test("work that writes to an outside system the client paid for is CHARGE", async ({ page }) => {
+test("more listing editing cannot be billed twice on the approval line 2 already uses", async ({ page }) => {
   await page.getByRole("button", { name: "Let staff edit the Google listing hours" }).click();
   await expect(page.getByTestId("try-touches")).toBeChecked();
-  await expect(page.getByTestId("verdict-try")).toHaveText("CHARGE");
-  await expect(page.getByTestId("try-result")).toContainText("USD 250");
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await expect(page.getByTestId("try-result")).toContainText("already covers line 2 of this quote");
+  await page.getByTestId("try-result").click();
+  await expect(page.getByTestId("approval-misfit")).toContainText("one approval pays once");
 });
 
 test("a line of your own follows the timeline", async ({ page }) => {

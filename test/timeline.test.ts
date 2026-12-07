@@ -58,7 +58,7 @@ describe("quote timeline", () => {
       expect.objectContaining({
         kind: "commitment",
         source: "M-0712",
-        label: 'Sam Ortiz tells the client: "tweaks to the final design are on us"',
+        label: `Sam Ortiz tells the client: "Once it's live, tweaks to the final design are on us"`,
       }),
     );
     expect(day("2026-06-10").facts).toContainEqual(
@@ -77,6 +77,13 @@ describe("quote timeline", () => {
     const c = promise.changes.find((x) => x.n === 3)!;
     expect(c).toMatchObject({ from: "ASK", to: "ASK" });
     expect(promise.verdicts[2]!.question).toBe("Has the client approved the SMS quote (Q-3)?");
+  });
+
+  it("before a name was ever used, the checker does not know it: on 14 Aug 'new dashboard' is no name yet", () => {
+    const aug = t.events.find((e) => e.at.startsWith("2026-08-14"))!;
+    expect(aug.verdicts[0]!.question).toBe(
+      'Which deliverable does "Apply the new dashboard design" refer to? Closest: Clinic dashboard.',
+    );
   });
 
   it("drops facts that touch no line of this quote (the SMS reminders name)", () => {

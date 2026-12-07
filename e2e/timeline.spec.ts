@@ -23,7 +23,8 @@ test("stepping back to 14 Aug shows the answers as they stood then, and why", as
     'Sam Ortiz tells the client: "If you approve the SMS quote (Q-3) we\'ll do the WhatsApp template tweak free."',
   );
   await expect(page.getByTestId("verdict-1")).toHaveText("ASK");
-  await expect(page.getByTestId("line-1")).toContainText('Is "new dashboard" the same item as Clinic dashboard?');
+  // Nobody had used the name "new dashboard" yet: the checker does not know it.
+  await expect(page.getByTestId("line-1")).toContainText("Closest: Clinic dashboard.");
   await expect(page.getByTestId("verdict-2")).toHaveText("ASK");
   await expect(page.getByTestId("verdict-3")).toHaveText("ASK");
   await expect(page.getByTestId("line-3")).toContainText("Has the client approved the SMS quote (Q-3)?");

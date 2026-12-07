@@ -18,13 +18,16 @@ describe("a line of your own", () => {
     const v = check("Spacing fixes on the Design v4 screens", "design_tweak");
     expect(v.recommendation).toBe("NO_CHARGE");
     expect(v.resolution).toMatchObject({ kind: "one", deliverableName: "Clinic dashboard" });
-    expect(v.committed.supporting[0]!.quote).toBe("tweaks to the final design are on us");
+    expect(v.committed.supporting[0]!.quote).toBe("Once it's live, tweaks to the final design are on us");
   });
 
-  it("editing the Google listing, which the client approved at USD 250: CHARGE", () => {
+  it("more listing editing on the same quote cannot reuse the USD 250 approval line 2 already uses: ASK", () => {
     const v = check("Let staff edit the Google listing hours", "new_feature", ["write_external"]);
-    expect(v.recommendation).toBe("CHARGE");
-    expect(v.authorised.approval?.quote).toBe("Approved, go ahead with the listing editing for USD 250.");
+    expect(v.recommendation).toBe("ASK");
+    expect(v.authorised.misfit).toMatchObject({ kind: "used", usedBy: 2 });
+    expect(v.question).toBe(
+      `The client's USD 250 approval for "listing editing" (M-1002) already covers line 2 of this quote. Is this more work the client must approve?`,
+    );
   });
 
   it("deleting the listing is not the editing the client approved: ASK, showing the approval", () => {
@@ -45,8 +48,10 @@ describe("a line of your own", () => {
     );
   });
 
-  it("the approved work at the approved price: CHARGE", () => {
-    expect(check("Publish edits to the Google listing for USD 250", "new_feature", ["write_external"]).recommendation).toBe("CHARGE");
+  it("the approved work at the approved price, but already billed on line 2: ASK", () => {
+    const v = check("Publish edits to the Google listing for USD 250", "new_feature", ["write_external"]);
+    expect(v.recommendation).toBe("ASK");
+    expect(v.authorised.misfit?.kind).toBe("used");
   });
 
   it("the WhatsApp template under its short name is still conditional on Q-3: ASK", () => {
@@ -61,10 +66,51 @@ describe("a line of your own", () => {
     expect(v.question).toContain("Only an internal note");
   });
 
+  it("a long line still finds a name near its end", () => {
+    const v = check(
+      "Small careful polish passes across colours fonts buttons headers footers margins for the new dashboard",
+      "design_tweak",
+    );
+    expect(v.resolution).toMatchObject({ kind: "one", deliverableName: "Clinic dashboard" });
+  });
+
+  it("a signed limit the line does not cross is not 'outranked', and the question names it", () => {
+    const v = check("Let staff publish edits to the Google listing", "design_tweak");
+    expect(v.recommendation).toBe("ASK");
+    expect(v.committed.overridden.map((e) => e.commitmentId)).not.toContain("C-LIST-EXCL");
+    expect(v.committed.outOfScope.map((e) => e.commitmentId)).toContain("C-LIST-EXCL");
+    expect(v.question).toBe(
+      'Clause 4 of "Service agreement, phase one" says "Editing the listing is not included." Does this line do what that excludes (write to an outside system)? If so, it is new work the client must approve first.',
+    );
+  });
+
+  it("the signed clause comes before an unsent draft in the question", () => {
+    const v = check("Let staff publish edits to the Google listing", "new_feature");
+    expect(v.question).toContain('Clause 4 of "Service agreement, phase one" says "Editing the listing is not included."');
+  });
+
   it("something no name in the history matches: ASK which item it is", () => {
     const v = check("Online booking page", "new_feature");
     expect(v.recommendation).toBe("ASK");
     expect(v.question).toContain("Nothing in the project history names it");
+  });
+
+  it("before the launch on 5 Aug, the July promise ('Once it's live') does not yet cover tweaks", () => {
+    const before = checkCustomLine(
+      store,
+      "Q-DEMO",
+      { text: "Spacing fixes on the Design v4 screens", changeKind: "design_tweak" },
+      "2026-08-04T23:59:59Z",
+    );
+    expect(before.recommendation).toBe("ASK");
+    expect(before.question).toBe("Has the agency launched the dashboard?");
+    const after = checkCustomLine(
+      store,
+      "Q-DEMO",
+      { text: "Spacing fixes on the Design v4 screens", changeKind: "design_tweak" },
+      "2026-08-05T09:00:00Z",
+    );
+    expect(after.recommendation).toBe("NO_CHARGE");
   });
 
   it("is checked as of the quote's date unless another moment is given", () => {

@@ -30,12 +30,19 @@ describe("Q-DEMO on the committed store", () => {
     expect(checkQuote(ro, "Q-DEMO").storeSha).toBe(RECORDED_SHA);
   });
 
+  it("line 1's promise holds only once the dashboard is live, and the 5 Aug launch message meets that", () => {
+    const [v] = checkQuote(ro, "Q-DEMO", { line: 1 }).verdicts;
+    expect(v!.committed.supporting[0]!.conditions).toEqual([
+      expect.objectContaining({ id: "COND-LIVE", label: "the agency launched the dashboard", state: "satisfied" }),
+    ]);
+  });
+
   it("line 1: NO CHARGE, from the 12 Jul sent promise; the internal 'quote it' note is outranked", () => {
     const [v] = checkQuote(ro, "Q-DEMO", { line: 1 }).verdicts;
     expect(v!.recommendation).toBe("NO_CHARGE");
     expect(v!.resolution).toMatchObject({ kind: "one", deliverableId: "D-DASH" });
     expect(v!.committed.supporting.map((e) => [e.source.messageId, e.quote])).toEqual([
-      ["M-0712", "tweaks to the final design are on us"],
+      ["M-0712", "Once it's live, tweaks to the final design are on us"],
     ]);
     expect(v!.committed.overridden.map((e) => e.source.messageId)).toEqual(["M-0922"]);
   });
@@ -58,7 +65,12 @@ describe("Q-DEMO on the committed store", () => {
 
   it("every line lists the links its answer depends on", () => {
     const links = checkQuote(ro, "Q-DEMO").verdicts.map((v) => v.decisiveLinks.map((l) => l.id));
-    expect(links[0]).toEqual(["NAMES-new-dashboard", "ABOUT-C-DASH-FREE"]);
+    expect(links[0]).toEqual([
+      "NAMES-new-dashboard",
+      "ABOUT-C-DASH-FREE",
+      "REQUIRES-C-DASH-FREE-COND-LIVE",
+      "SATISFIED_BY-COND-LIVE",
+    ]);
     expect(links[1]).toEqual(["NAMES-google-listing", "ABOUT-C-LIST-EXCL", "ACCEPTED-SA-1", "FOR-PA-LIST"]);
     expect(links[2]).toEqual([
       "NAMES-whatsapp-reminder-template",
@@ -90,7 +102,7 @@ describe("what-if: remove one link, all three lines re-checked, then rolled back
     const w = whatIfCheck(rw, "Q-DEMO", "NAMES-new-dashboard", { line: 1 });
     expect(w.explanations[0]).toBe(
       'NO CHARGE becomes ASK. Without this link, "new dashboard" no longer leads to Clinic dashboard, ' +
-        'so the 2026-07-12 message "tweaks to the final design are on us" no longer applies to this line. ' +
+        `so the 2026-07-12 message "Once it's live, tweaks to the final design are on us" no longer applies to this line. ` +
         "Missing evidence is never a reason to charge. " +
         'The checker now asks: Is "new dashboard" the same item as Clinic dashboard?',
     );

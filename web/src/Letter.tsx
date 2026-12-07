@@ -58,9 +58,11 @@ export function MisfitLetter({ v }: { v: Verdict }) {
         <mark>{a.quote}</mark>
       </blockquote>
       <p className="letter__note">
-        {m.kind === "price" && m.stated
-          ? `This line says ${m.stated.currency} ${m.stated.amount}; the client approved ${a.currency} ${a.amount}.`
-          : `This approval is for "${a.work}", not for this line's work.`}
+        {m.kind === "used"
+          ? `This approval already covers line ${m.usedBy} of this quote; one approval pays once.`
+          : m.kind === "price" && m.stated
+            ? `This line says ${m.stated.currency} ${m.stated.amount}; the client approved ${a.currency} ${a.amount}.`
+            : `This approval is for "${a.work}", not for this line's work.`}
       </p>
     </figure>
   );

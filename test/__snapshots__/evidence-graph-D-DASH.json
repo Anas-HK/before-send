@@ -23,12 +23,17 @@
     {
       "id": "C-DASH-FREE",
       "kind": "Commitment",
-      "label": "\"tweaks to the final design are on us\""
+      "label": "\"Once it's live, tweaks to the final design are on us\""
     },
     {
       "id": "C-DASH-QUOTE-IT",
       "kind": "Commitment",
       "label": "\"quote the new dashboard changes\""
+    },
+    {
+      "id": "COND-LIVE",
+      "kind": "Condition",
+      "label": "if the agency launched the dashboard"
     },
     {
       "id": "D-DASH",
@@ -49,6 +54,11 @@
       "id": "M-0712",
       "kind": "Message",
       "label": "M-0712, sent, 12 Jul"
+    },
+    {
+      "id": "M-0805",
+      "kind": "Message",
+      "label": "M-0805, sent, 5 Aug"
     },
     {
       "id": "M-0920",
@@ -150,6 +160,18 @@
       "type": "NAMES",
       "from": "A-DASH-P19",
       "to": "D-DASH"
+    },
+    {
+      "id": "REQUIRES-C-DASH-FREE-COND-LIVE",
+      "type": "REQUIRES",
+      "from": "C-DASH-FREE",
+      "to": "COND-LIVE"
+    },
+    {
+      "id": "SATISFIED_BY-COND-LIVE",
+      "type": "SATISFIED_BY",
+      "from": "COND-LIVE",
+      "to": "M-0805"
     }
   ]
 }

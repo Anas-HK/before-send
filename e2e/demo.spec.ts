@@ -28,7 +28,7 @@ test("the quote shows the three verdicts", async ({ page }) => {
 
 test("the evidence pane shows the exact sentence that decides line 1, highlighted", async ({ page }) => {
   const evidence = page.getByTestId("evidence");
-  await expect(evidence.locator("mark").first()).toHaveText("tweaks to the final design are on us");
+  await expect(evidence.locator("mark").first()).toHaveText("Once it's live, tweaks to the final design are on us");
   await expect(evidence).toContainText("M-0712");
   await expect(evidence).toContainText("Internal notes never decide a line");
   await expect(evidence).toContainText("Sam Ortiz, internal note, 22 Sep 2026");

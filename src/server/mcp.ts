@@ -54,9 +54,11 @@ function summary(v: Verdict) {
           source: v.authorised.misfit.approval.messageId,
           work: v.authorised.misfit.approval.work,
           why:
-            v.authorised.misfit.kind === "price"
-              ? `the line states ${v.authorised.misfit.stated?.currency} ${v.authorised.misfit.stated?.amount}; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
-              : `the approval is for "${v.authorised.misfit.approval.work}", not this line's work`,
+            v.authorised.misfit.kind === "used"
+              ? `the approval already covers line ${v.authorised.misfit.usedBy} of this quote`
+              : v.authorised.misfit.kind === "price"
+                ? `the line states ${v.authorised.misfit.stated?.currency} ${v.authorised.misfit.stated?.amount}; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
+                : `the approval is for "${v.authorised.misfit.approval.work}", not this line's work`,
         }
       : null,
     question: v.question ?? null,

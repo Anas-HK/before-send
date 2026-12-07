@@ -20,7 +20,7 @@ describe("the story data", () => {
 
   it("the validator catches a duplicated quote", () => {
     const { messages, facts } = readSource(story);
-    const dup = { ...messages[1]!, text: "tweaks to the final design are on us" };
+    const dup = { ...messages[1]!, text: "Once it's live, tweaks to the final design are on us" };
     const problems = validateStory([messages[0]!, dup, ...messages.slice(2)], facts);
     expect(problems.some((p) => p.includes("C-DASH-FREE"))).toBe(true);
   });

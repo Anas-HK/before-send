@@ -42,6 +42,8 @@ export interface ConditionRef {
   label: string;
   state: "satisfied" | "pending" | "failed";
   linkId: string;
+  /** The SATISFIED_BY or FAILED_BY link that settled it, and the message it points to. */
+  settled?: { linkId: string; messageId: string };
   /** The promise states a condition that no REQUIRES link records; label holds its words. */
   unlinked?: boolean;
 }
@@ -123,6 +125,8 @@ export interface EvidenceBundle {
   evidence: Ev[];
   policies: PolicyIn[];
   approvals: ApprovalIn[];
+  /** Approvals an earlier line of the same quote already charges against: one approval pays once. */
+  usedApprovals?: { id: string; line: number }[];
 }
 
 export type CommittedVerdict =
@@ -144,9 +148,12 @@ export type AuthorisedKind =
 /** An approval for the item that does not fit the line: other work, or another price. */
 export interface ApprovalMisfit {
   approval: ApprovalIn;
-  kind: "work" | "price";
+  /** other work; another price; or already charged by an earlier line of the quote. */
+  kind: "work" | "price" | "used";
   /** The price the line states, when it differs from the approved one. */
   stated?: { currency: string; amount: number };
+  /** The earlier line that already charges against this approval. */
+  usedBy?: number;
 }
 
 export interface EvidenceNode {

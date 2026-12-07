@@ -8,7 +8,7 @@
 // Facts after the quote's date are left out: the quote is checked as of then.
 import type { Store } from "../graph/store.ts";
 import { iso } from "../graph/time.ts";
-import { checkLine, loadQuote } from "./check.ts";
+import { checkLines, loadQuote } from "./check.ts";
 import type { Change, Fact, LineState, Step, Timeline, TimelineEvent, Verdict } from "./types.ts";
 
 export type { Change, Fact, FactKind, LineState, Step, Timeline, TimelineEvent } from "./types.ts";
@@ -149,7 +149,7 @@ function secondBefore(at: string): string {
 
 export function quoteTimeline(store: Store, quoteId: string): Timeline {
   const q = loadQuote(store, quoteId);
-  const checkAll = (asOf: string) => q.lines.map((l) => checkLine(store, l, asOf));
+  const checkAll = (asOf: string) => checkLines(store, q.lines, asOf);
 
   // Items the quote's lines are about, on the quote's own date: a fact about
   // one of them belongs in the story even when it changes nothing yet.

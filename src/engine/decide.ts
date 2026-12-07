@@ -122,6 +122,7 @@ export function decide(b: EvidenceBundle): Verdict {
   let conflicting: Ev[] = [];
   let overridden: Ev[] = [];
   let question: string | undefined;
+  let uncrossed: Ev[] = [];
 
   const crosses = (e: Ev) => (e.forbids ?? []).some((cap) => line.touches.includes(cap));
 
@@ -187,7 +188,10 @@ export function decide(b: EvidenceBundle): Verdict {
     rules.push("T8-no-binding-evidence");
     verdict = "NONE_FOUND";
     status = "UNRESOLVED";
-    overridden = ev;
+    // A signed limit the line does not cross does not apply to it: it is not
+    // outranked by anything, and the question asks whether the line crosses it.
+    uncrossed = limitAccepted.filter((e) => !crosses(e));
+    overridden = ev.filter((e) => !uncrossed.includes(e));
   } else {
     rules.push("T9-nothing");
     verdict = "NONE_FOUND";
@@ -200,10 +204,19 @@ export function decide(b: EvidenceBundle): Verdict {
     const policy = b.policies.find((p) => p.kinds.includes(line.changeKind) && line.hours <= p.maxHours);
     // An approval counts only for the work the client named, at the price the
     // client approved; another approval for the same item is shown, not used.
+    // One approval pays once: an approval an earlier line of the quote already
+    // charges against does not fit this line either.
     const approvedNow = b.approvals.filter((a) => a.state === "approved" && a.at <= b.asOf);
-    const approved = approvedNow.find((a) => approvalMisfit(line.text, a) === null);
-    const misfits: ApprovalMisfit[] = approvedNow.flatMap((a) => {
+    const usedBy = (a: { id: string }) => b.usedApprovals?.find((u) => u.id === a.id)?.line;
+    const misfitOf = (a: (typeof approvedNow)[number]): Omit<ApprovalMisfit, "approval"> | null => {
       const m = approvalMisfit(line.text, a);
+      if (m) return m;
+      const n = usedBy(a);
+      return n === undefined ? null : { kind: "used", usedBy: n };
+    };
+    const approved = approvedNow.find((a) => misfitOf(a) === null);
+    const misfits: ApprovalMisfit[] = approvedNow.flatMap((a) => {
+      const m = misfitOf(a);
       return m ? [{ approval: a, ...m }] : [];
     });
     const pending = b.approvals.find((a) => a.state === "pending" || a.at > b.asOf);
@@ -219,7 +232,8 @@ export function decide(b: EvidenceBundle): Verdict {
       rules.push("A2-price-approved");
       authorised = { kind: "PRICE_APPROVED", ref: approved.id, approval: approved };
     } else if (misfits.length > 0) {
-      rules.push(misfits[0]!.kind === "price" ? "A5-approval-other-price" : "A5-approval-other-work");
+      const RULE = { work: "A5-approval-other-work", price: "A5-approval-other-price", used: "A5-approval-used" } as const;
+      rules.push(RULE[misfits[0]!.kind]);
       authorised = { kind: "APPROVAL_MISMATCH", ref: misfits[0]!.approval.id, misfit: misfits[0]! };
     } else if (pending) {
       rules.push("A3-price-pending");
@@ -248,20 +262,27 @@ export function decide(b: EvidenceBundle): Verdict {
       const a = misfit.approval;
       const approvedFor = `The client approved ${a.currency} ${a.amount} for ${quoted(a.work)}${a.messageId ? ` (${a.messageId})` : ""}`;
       question =
-        misfit.kind === "price" && misfit.stated
-          ? `${approvedFor}, but this line says ${misfit.stated.currency} ${misfit.stated.amount}. Which price stands?`
-          : `${approvedFor}. Does that cover ${quoted(line.text)}? If not, quote it first.`;
+        misfit.kind === "used"
+          ? `The client's ${a.currency} ${a.amount} approval for ${quoted(a.work)}${a.messageId ? ` (${a.messageId})` : ""} already covers line ${misfit.usedBy} of this quote. Is this more work the client must approve?`
+          : misfit.kind === "price" && misfit.stated
+            ? `${approvedFor}, but this line says ${misfit.stated.currency} ${misfit.stated.amount}. Which price stands?`
+            : `${approvedFor}. Does that cover ${quoted(line.text)}? If not, quote it first.`;
     } else if (verdict === "NEW_WORK_AFFIRMED" && authorised.kind === "PRICE_APPROVAL_PENDING") {
       question = `This is new work. Has the client approved the price for ${quoted(line.text)}?`;
     } else if (verdict === "NEW_WORK_AFFIRMED") {
       question = `This is new work with no approved price. Quote it to the client first?`;
     } else {
       // Say what the remaining evidence actually is, so the question is useful.
+      const signedLimit = uncrossed[0];
       const sentLimit = ev.find((e) => e.authority === "AGENCY_SENT" && LIMITING.has(e.effect) && crosses(e));
       const claim = ev.find((e) => e.effect === "CLAIM_INCLUDED");
       const draftFree = ev.find((e) => e.authority === "AGENCY_DRAFT" && FREE.has(e.effect));
       const internal = ev.find((e) => e.authority === "INTERNAL" && e.effect === "CHARGE_INTENT");
-      if (sentLimit) {
+      if (signedLimit) {
+        rules.push("Q-limit-not-crossed");
+        const stop = /[.!?]$/.test(signedLimit.quote) ? "" : ".";
+        question = `${describeSource(signedLimit)} says ${quoted(signedLimit.quote)}${stop} Does this line do what that excludes (write to an outside system)? If so, it is new work the client must approve first.`;
+      } else if (sentLimit) {
         question = `The agency said ${quoted(sentLimit.quote)}, but the client never accepted it. Agree the scope with the client before charging?`;
       } else if (claim) {
         question = `The client says ${quoted(claim.quote)}, but nothing the agency sent or the client accepted shows it. Check with the client before charging?`;
@@ -295,6 +316,16 @@ export function decide(b: EvidenceBundle): Verdict {
       ...e.conditions
         .filter((c) => c.linkId)
         .map((c) => ({ id: c.linkId, type: "REQUIRES", label: `the promise requires that ${c.label}` })),
+      // A condition the answer counts as met (or ruled out) rests on the message that settled it.
+      ...e.conditions.flatMap((c) =>
+        c.settled
+          ? [{
+              id: c.settled.linkId,
+              type: c.state === "failed" ? "FAILED_BY" : "SATISFIED_BY",
+              label: `${c.settled.messageId} shows that ${c.label}`,
+            }]
+          : [],
+      ),
     ]),
     ...(authorised.approval
       ? [{
@@ -309,7 +340,7 @@ export function decide(b: EvidenceBundle): Verdict {
     ...base,
     status,
     recommendation,
-    committed: { verdict, supporting, conflicting, overridden, outOfScope },
+    committed: { verdict, supporting, conflicting, overridden, outOfScope: [...outOfScope, ...uncrossed] },
     authorised,
     ...(question ? { question } : {}),
     rulesFired: rules,

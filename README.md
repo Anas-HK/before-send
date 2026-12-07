@@ -23,7 +23,7 @@ with one question that would.
 every time (see [Agent comparison](#agent-comparison)). What before-send adds is what a model's
 answer does not carry: the same answer every time from the same graph; the exact sentence and the
 path that led to it; a what-if that shows which facts each answer stands on; and a rule that a
-missing fact never turns into a charge. On the demo store, removing any one of the 39 links behind
+missing fact never turns into a charge. On the demo store, removing any one of the 41 links behind
 the three answers never produced a new confident answer, only ASK
 ([What depended on the graph](#what-depended-on-the-graph)). The graph is also served to agents over
 MCP, so an agent drafting a quote can ask the checker instead of guessing.
@@ -70,7 +70,7 @@ start.
 
    | Line | Answer | Why |
    | --- | --- | --- |
-   | 1. Apply the new dashboard design | NO CHARGE | The item has had four names. "new dashboard" (September) leads to the same item as "Design v4" (July), and the July email says "tweaks to the final design are on us". It outranks a later internal note, "quote the new dashboard changes", which the client never saw. |
+   | 1. Apply the new dashboard design | NO CHARGE | The item has had four names. "new dashboard" (September) leads to the same item as "Design v4" (July), and the July email says "Once it's live, tweaks to the final design are on us". The studio's 5 August email says the dashboard is live, which meets that condition. The promise outranks a later internal note, "quote the new dashboard changes", which the client never saw. |
    | 2. Let staff publish edits to the Google listing | CHARGE | Clause 4 of the agreement the client signed says "Editing the listing is not included." The client then approved USD 250 for it. An unsent draft offering it free is outranked: it promises nothing. |
    | 3. WhatsApp reminder template tweak | ASK | It was promised free only "if you approve the SMS quote (Q-3)", and Q-3 is still pending. The question: "Has the client approved the SMS quote (Q-3)?" |
 
@@ -119,7 +119,7 @@ Line 1  Apply the new dashboard design
   Without the link:  ASK  (asks: Is "new dashboard" the same item as Clinic dashboard?)
   After rollback:    NO CHARGE
   Why: NO CHARGE becomes ASK. Without this link, "new dashboard" no longer leads to Clinic dashboard,
-  so the 2026-07-12 message "tweaks to the final design are on us" no longer applies to this line.
+  so the 2026-07-12 message "Once it's live, tweaks to the final design are on us" no longer applies to this line.
   Missing evidence is never a reason to charge. The checker now asks: Is "new dashboard" the same
   item as Clinic dashboard?
 
@@ -136,7 +136,7 @@ records what happened. Same facts, same rules, no model: only the graph changes.
 <!-- results:edge-removal -->
 | Line | Links removed | Answer changed | To ASK | To NO CHARGE | To CHARGE | Same answer, new question |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 14 | 4 | 4 | 0 | 0 | 0 |
+| 1 | 16 | 6 | 6 | 0 | 0 | 0 |
 | 2 | 17 | 11 | 11 | 0 | 0 | 0 |
 | 3 | 8 | 0 | 0 | 0 | 0 | 4 |
 <!-- /results:edge-removal -->
@@ -181,8 +181,9 @@ graph, the exact path behind it, and the what-if above, which shows what each an
 Six runs are too few to claim the time difference. The raw transcripts stay private; the
 sanitized answers and usage figures are in [eval/runs](eval/runs), and `npm run eval:score`
 reproduces the table offline. The runs were made on 7 December against an earlier version of the
-store; later fixes (stricter checks on who approved, signed or settled a condition, and line 3's
-full conditional sentence) change none of the three answers.
+store; later fixes (stricter checks on who approved, signed or settled a condition, the full
+conditional sentences of lines 1 and 3, and approvals that must fit the line) change none of the
+three answers.
 
 ## How it uses Relate
 
@@ -205,7 +206,7 @@ full conditional sentence) change none of the three answers.
 
 ```
 (QuoteLine) words match (Alias "new dashboard") -[NAMES since 20 Sep]-> (Deliverable "Clinic dashboard")
-(Commitment "tweaks to the final design are on us") -[ABOUT]-> (Deliverable)
+(Commitment "Once it's live, tweaks to the final design are on us") -[ABOUT]-> (Deliverable)
 (Commitment) -[FROM]-> (Message M-0712) -[BY]-> (Party "Sam Ortiz", agency)
 (Commitment "Editing the listing is not included.") -[FROM]-> (Clause 4) -[PART_OF]-> (Document)
 (Document) -[ACCEPTED_IN]-> (Message M-0610)        authority comes from this link
@@ -261,7 +262,7 @@ stable `id` property; the decision rules are in [docs/design.md](docs/design.md)
 | --- | --- |
 | The 88 messages of the fictional project | [data/story/messages.jsonl](data/story/messages.jsonl) |
 | Names, commitments, the agreement, conditions, approvals, the quote | [data/story/facts.json](data/story/facts.json) |
-| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `de556895e7db` in [data/STORE_SHA](data/STORE_SHA) |
+| The Relate store built from them (committed) | [data/store](data/store), graph in `graph.json`; hash `cb6c58f6b70a` in [data/STORE_SHA](data/STORE_SHA) |
 | The working copy `npm start` uses | `.tmp/demo-*` (created on start, not committed) |
 | Edge-removal and agent-comparison results | [results](results) |
 | The agent runs, sanitized | [eval/runs](eval/runs) |

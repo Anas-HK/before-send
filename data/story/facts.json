@@ -165,6 +165,12 @@
       "id": "COND-Q3",
       "label": "the client approved the SMS quote (Q-3)",
       "by": "client"
+    },
+    {
+      "id": "COND-LIVE",
+      "label": "the agency launched the dashboard",
+      "by": "agency",
+      "satisfiedBy": "M-0805"
     }
   ],
   "commitments": [
@@ -176,8 +182,11 @@
         "design_tweak"
       ],
       "source": "M-0712",
-      "quote": "tweaks to the final design are on us",
-      "conditions": []
+      "quote": "Once it's live, tweaks to the final design are on us",
+      "conditions": [
+        "COND-LIVE"
+      ],
+      "conditionText": "Once it's live"
     },
     {
       "id": "C-DASH-QUOTE-IT",

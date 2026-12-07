@@ -143,21 +143,23 @@ function conditionsFor(store: Store, evidence: Ev[], asOf: string): Map<string, 
   const settled = store.run(
     `MATCH (c:Condition)-[s:SATISFIED_BY|FAILED_BY]->(m:Message)-[:BY]->(p:Party)
      WHERE c.id IN $cids AND m.at <= $asOf
-     RETURN c.id AS id, type(s) AS outcome, m.status AS status, p.side AS side`,
+     RETURN c.id AS id, type(s) AS outcome, s.id AS link, m.id AS message, m.status AS status, p.side AS side`,
     { cids: [...new Set(linked.map((r) => r.id as string))], asOf: dt(asOf) },
   );
   for (const r of linked) {
     const by = r.by as string;
     // Only a real message from the side that can settle the condition counts.
     const valid = settled.filter((s) => s.id === r.id && s.side === by && s.status === REAL_STATUS[by]);
-    const failed = valid.some((s) => s.outcome === "FAILED_BY");
-    const satisfied = valid.some((s) => s.outcome === "SATISFIED_BY");
+    const failedBy = valid.find((s) => s.outcome === "FAILED_BY");
+    const satisfiedBy = valid.find((s) => s.outcome === "SATISFIED_BY");
+    const settledBy = failedBy ?? satisfiedBy;
     const list = out.get(r.k as string) ?? [];
     list.push({
       id: r.id as string,
       label: r.label as string,
       linkId: r.link as string,
-      state: failed ? "failed" : satisfied ? "satisfied" : "pending",
+      state: failedBy ? "failed" : satisfiedBy ? "satisfied" : "pending",
+      ...(settledBy ? { settled: { linkId: settledBy.link as string, messageId: settledBy.message as string } } : {}),
     });
     out.set(r.k as string, list);
   }

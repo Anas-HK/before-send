@@ -48,13 +48,38 @@ export function loadQuote(store: Store, quoteId: string) {
   return { title: rows[0]!.title as string, at: iso(rows[0]!.at), lines };
 }
 
-export function checkLine(store: Store, line: QuoteLineIn, asOf: string): Verdict {
+export function checkLine(
+  store: Store,
+  line: QuoteLineIn,
+  asOf: string,
+  usedApprovals: { id: string; line: number }[] = [],
+): Verdict {
   const resolution: Resolution = resolveLine(store, line.text, asOf);
   const gathered =
     resolution.kind === "one"
       ? gatherEvidence(store, resolution.deliverableId, line, asOf)
       : { evidence: [], policies: [], approvals: [] };
-  return decide({ line, asOf, resolution, ...gathered });
+  return decide({ line, asOf, resolution, ...gathered, usedApprovals });
+}
+
+/**
+ * Check a quote's lines in order. One approval pays once: once a line charges
+ * against a price approval, later lines cannot use the same approval.
+ */
+export function checkLines(store: Store, lines: QuoteLineIn[], asOf: string): Verdict[] {
+  const used: { id: string; line: number }[] = [];
+  return lines.map((l) => {
+    const v = checkLine(store, l, asOf, used);
+    if (v.recommendation === "CHARGE" && v.authorised.approval) used.push({ id: v.authorised.approval.id, line: l.n });
+    return v;
+  });
+}
+
+/** The approvals a quote's own lines charge against, as of a moment. */
+function approvalsUsedBy(verdicts: Verdict[]): { id: string; line: number }[] {
+  return verdicts.flatMap((v) =>
+    v.recommendation === "CHARGE" && v.authorised.approval ? [{ id: v.authorised.approval.id, line: v.n }] : [],
+  );
 }
 
 export interface CustomLineInput {
@@ -86,9 +111,12 @@ export function checkCustomLine(store: Store, quoteId: string, input: CustomLine
   }
   const hours = input.hours ?? 1;
   if (!Number.isFinite(hours) || hours < 0 || hours > 1000) throw new Error("Hours must be a number from 0 to 1000.");
-  const at = asOf ?? loadQuote(store, quoteId).at;
+  const q = loadQuote(store, quoteId);
+  const at = asOf ?? q.at;
   dt(at);
-  return checkLine(store, { id: `${quoteId}-TRY`, n: 0, text, changeKind: input.changeKind as ChangeKind, hours, touches }, at);
+  // As if added after the quote's own lines: approvals they already charge against are taken.
+  const used = approvalsUsedBy(checkLines(store, q.lines, at));
+  return checkLine(store, { id: `${quoteId}-TRY`, n: 0, text, changeKind: input.changeKind as ChangeKind, hours, touches }, at, used);
 }
 
 export function checkQuote(
@@ -108,7 +136,8 @@ export function checkQuote(
     asOf,
     storeSha: storeSha(store),
     engineVersion: ENGINE_VERSION,
-    verdicts: lines.map((l) => checkLine(store, l, asOf)),
+    // Every line is checked in order (for which approvals earlier lines use); the filter comes after.
+    verdicts: checkLines(store, q.lines, asOf).filter((v) => lines.some((l) => l.id === v.lineId)),
   };
 }
 

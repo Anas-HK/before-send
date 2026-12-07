@@ -22,8 +22,12 @@ export function searchAliases(store: Store, lineText: string, asOf: string): Ali
   if (q === null) return [];
   return store
     .run(
+      // A name exists only from the message it first appears in: before that
+      // day nobody had used it, so the checker does not know it.
       `MATCH (a:Alias)
        SEARCH a IN (FULLTEXT INDEX alias_text FOR $q LIMIT 25) SCORE AS score
+       OPTIONAL MATCH (a)-[:FROM]->(first:Message)
+       WITH a, score, first WHERE first IS NULL OR first.at <= $asOf
        OPTIONAL MATCH (a)-[n:NAMES]->(d:Deliverable) WHERE n.validFrom <= $asOf
        RETURN a.id AS aliasId, a.text AS aliasText, score,
               n.id AS linkId, d.id AS deliverableId, d.name AS deliverableName`,
