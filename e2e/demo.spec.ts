@@ -3,7 +3,8 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page, request }) => {
-  await request.post("/api/reset");
+  const r = await request.post("/api/reset", { headers: { "x-before-send": "1" } });
+  expect(r.ok()).toBe(true);
   await page.goto("/");
   await expect(page.getByTestId("verdict-1")).toBeVisible();
 });

@@ -200,6 +200,60 @@ describe("decision table", () => {
   });
 });
 
+describe("review fixes", () => {
+  it("a client-accepted charge outranks a sent free promise: CONFLICT, never a silent NO CHARGE", () => {
+    const promise = ev({ effect: "NO_CHARGE", authority: "AGENCY_SENT" });
+    const accepted = ev({ effect: "CHARGE_INTENT", authority: "CLIENT_ACCEPTED" });
+    const v = decide(bundle({ evidence: [promise, accepted] }));
+    expect(v).toMatchObject({ recommendation: "ASK", status: "CONFLICT" });
+    expect(v.committed.conflicting.map((e) => e.commitmentId)).toEqual([accepted.commitmentId]);
+    expect(v.question).toContain(accepted.quote);
+  });
+
+  it("a client-accepted inclusion outranks a later agency message saying it will be charged", () => {
+    const included = ev({ effect: "INCLUDED", authority: "CLIENT_ACCEPTED" });
+    const later = ev({ effect: "CHARGE_INTENT", authority: "AGENCY_SENT", at: "2026-09-01T10:00:00Z" });
+    const v = decide(bundle({ evidence: [included, later] }));
+    expect(v).toMatchObject({ recommendation: "NO_CHARGE", status: "FOUND" });
+    expect(v.committed.overridden.map((e) => e.commitmentId)).toEqual([later.commitmentId]);
+  });
+
+  it("a superseded conditional promise does not come back as a question", () => {
+    const v = decide(
+      bundle({
+        evidence: [
+          ev({
+            effect: "NO_CHARGE",
+            authority: "AGENCY_SENT",
+            supersededAt: "2026-09-01T00:00:00Z",
+            conditions: [{ id: "K", label: "the client approved Q-3", state: "pending", linkId: "REQ" }],
+          }),
+        ],
+      }),
+    );
+    expect(v.committed.verdict).not.toBe("CONDITIONAL");
+    expect(v.question ?? "").not.toContain("Q-3");
+  });
+
+  it("an unsent draft with a condition never decides the line, even when it is older", () => {
+    const draft = ev({
+      effect: "NO_CHARGE",
+      authority: "AGENCY_DRAFT",
+      at: "2026-06-01T10:00:00Z",
+      conditions: [{ id: "D", label: "the draft condition holds", state: "pending", linkId: "REQ-D" }],
+    });
+    const sent = ev({
+      effect: "NO_CHARGE",
+      authority: "AGENCY_SENT",
+      at: "2026-08-14T10:00:00Z",
+      conditions: [{ id: "Q3", label: "the client approved Q-3", state: "pending", linkId: "REQ-Q3" }],
+    });
+    const v = decide(bundle({ evidence: [draft, sent] }));
+    expect(v.committed.supporting.map((e) => e.commitmentId)).toEqual([sent.commitmentId]);
+    expect(v.question).toBe("Has the client approved Q-3?");
+  });
+});
+
 describe("filters", () => {
   it("evidence dated after the check date is ignored", () => {
     const v = decide(

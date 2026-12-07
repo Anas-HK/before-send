@@ -51,7 +51,7 @@ function killTree(p: ChildProcess) {
 async function startServer(): Promise<ChildProcess> {
   const server = spawn(process.execPath, ["--import", "tsx", "src/server/main.ts"], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, BEFORE_SEND_PORT: String(port) },
     stdio: "ignore",
   });
   for (let i = 0; i < 60; i++) {

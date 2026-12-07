@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${PORT}`, viewport: { width: 1440, height: 900 } },
   webServer: {
     command: "node --import tsx src/server/main.ts",
-    env: { PORT: String(PORT) },
+    env: { BEFORE_SEND_PORT: String(PORT) },
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 60_000,

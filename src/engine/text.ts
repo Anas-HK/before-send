@@ -18,9 +18,15 @@ export function words(text: string): string[] {
     .filter((w) => w !== "");
 }
 
-/** Words that carry meaning: no stopwords, 3+ characters unless they hold a digit. */
+/**
+ * Words that carry meaning: no stopwords, 3+ characters unless they hold a
+ * digit, and no more than 40 characters (nothing real is longer; a pasted
+ * blob should not become one huge fuzzy search term).
+ */
 export function significantWords(text: string): string[] {
-  return words(text).filter((w) => !STOPWORDS.has(w) && (w.length >= 3 || /\p{N}/u.test(w)));
+  return words(text).filter(
+    (w) => !STOPWORDS.has(w) && (w.length >= 3 || /\p{N}/u.test(w)) && w.length <= 40,
+  );
 }
 
 export function buildFtQuery(text: string): string | null {

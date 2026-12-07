@@ -25,8 +25,25 @@ function asOfParam(req: Request): { asOf?: string } {
   return typeof v === "string" && v ? { asOf: v } : {};
 }
 
-export function createApp(holder: StoreHolder) {
+/** Header the page sends on POST requests; a cross-site page cannot send it without a preflight. */
+export const WRITE_HEADER = "x-before-send";
+
+export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } = {}) {
   const app = express();
+  app.disable("x-powered-by");
+
+  // Only answer requests addressed to this machine by name. A web page on
+  // another site that rebinds its own host name to 127.0.0.1 is refused.
+  const allowed = new Set(["127.0.0.1", "localhost", "[::1]", ...(opts.extraHosts ?? [])]);
+  app.use((req, res, next) => {
+    const host = (req.headers.host ?? "").replace(/:\d+$/, "").toLowerCase();
+    if (!allowed.has(host)) {
+      res.status(403).json({ error: `Requests must be addressed to 127.0.0.1 or localhost, not "${host}".` });
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: "1mb" }));
 
   app.get("/api/health", (_req, res) => {
@@ -79,7 +96,11 @@ export function createApp(holder: StoreHolder) {
     res.json({ ...rows[0], at: iso(rows[0].at) });
   });
 
-  app.post("/api/reset", (_req, res) => {
+  app.post("/api/reset", (req, res) => {
+    if (req.get(WRITE_HEADER) !== "1") {
+      fail(res, new Error(`Send the header "${WRITE_HEADER}: 1" to reset.`), 403);
+      return;
+    }
     const s = holder.reset();
     res.json({ ok: true, storeSha: checkQuote(s, "Q-DEMO").storeSha });
   });
@@ -110,6 +131,19 @@ export function createApp(holder: StoreHolder) {
       res.type("text").send("before-send is running. Try GET /api/quotes/Q-DEMO/check or npm run check."),
     );
   }
+
+  // Every error, including a malformed JSON body, is answered as JSON with a
+  // plain message: never Express's HTML page with a stack trace.
+  app.use((err: unknown, _req: Request, res: Response, _next: express.NextFunction) => {
+    const status = typeof (err as { status?: unknown }).status === "number" ? (err as { status: number }).status : 500;
+    const message =
+      status === 400 && (err as { type?: string }).type === "entity.parse.failed"
+        ? "The request body is not valid JSON."
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    if (!res.headersSent) res.status(status).json({ error: message });
+  });
 
   return app;
 }

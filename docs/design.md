@@ -65,7 +65,17 @@ runs 2,000 random cases and checks that CHARGE never appears otherwise.
 stable `id`, run the full check, and roll back. The page, the CLI and the MCP tool all use the same
 function. The explanation is built from the two results and the kind of link removed.
 
-## 5. Store rules
+## 5. What this version does not exercise
+
+- **Supersession and standing policies** are implemented and unit-tested in the engine (filter F4 and
+  authorisation by policy above), but the demo store holds no superseding change orders and no
+  policies, so the step that reads evidence from the graph does not look for them yet. On the demo
+  store they never fire.
+- **A price approval applies to an item and a kind of change** (for example, new features on the
+  listing panel), not to one quote line or one amount. A second quote line of the same kind on the
+  same item would find the same approval.
+
+## 6. Store rules
 
 - The committed store (`data/store`) is only ever opened read-only. Anything that writes, even a
   rolled-back what-if, works on a copy.

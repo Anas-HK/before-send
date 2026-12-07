@@ -1,7 +1,7 @@
 // The HTTP API and the MCP endpoint, served in-process on a free port against
 // a temp copy of the committed store.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import type { Server } from "node:http";
+import { request as httpRequest, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -79,6 +79,66 @@ describe("HTTP API", () => {
   it("message detail", async () => {
     const r = await get("/api/messages/M-0712");
     expect(r.body).toMatchObject({ id: "M-0712", speaker: "Sam Ortiz", status: "SENT", at: "2026-07-12T16:40:00Z" });
+  });
+});
+
+describe("local-only safety", () => {
+  /** A raw request with a chosen Host header (fetch will not let a caller set Host). */
+  function raw(path: string, opts: { method?: string; host?: string; headers?: Record<string, string>; body?: string }) {
+    const { port } = server.address() as AddressInfo;
+    return new Promise<{ status: number; body: string; type: string }>((done, fail) => {
+      const req = httpRequest(
+        {
+          host: "127.0.0.1",
+          port,
+          path,
+          method: opts.method ?? "GET",
+          headers: { host: opts.host ?? `127.0.0.1:${port}`, ...(opts.headers ?? {}) },
+        },
+        (res) => {
+          let body = "";
+          res.on("data", (d) => (body += d));
+          res.on("end", () => done({ status: res.statusCode ?? 0, body, type: String(res.headers["content-type"]) }));
+        },
+      );
+      req.on("error", fail);
+      if (opts.body) req.write(opts.body);
+      req.end();
+    });
+  }
+
+  it("refuses a request addressed to another host name (DNS rebinding)", async () => {
+    const r = await raw("/api/health", { host: "attacker.example:8787" });
+    expect(r.status).toBe(403);
+  });
+
+  it("accepts localhost", async () => {
+    const r = await raw("/api/health", { host: "localhost" });
+    expect(r.status).toBe(200);
+  });
+
+  it("refuses a reset without the page's header, so a cross-site form cannot trigger it", async () => {
+    const r = await raw("/api/reset", { method: "POST" });
+    expect(r.status).toBe(403);
+    expect(JSON.parse(r.body).error).toContain("x-before-send");
+  });
+
+  it("a reset with the header leaves the graph unchanged", async () => {
+    const before = (await get("/api/health")).body.storeSha;
+    const r = await raw("/api/reset", { method: "POST", headers: { "x-before-send": "1" } });
+    expect(JSON.parse(r.body)).toMatchObject({ ok: true, storeSha: before });
+  });
+
+  it("a malformed JSON body gets a JSON error, not an HTML stack trace", async () => {
+    const r = await raw("/api/reset", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-before-send": "1" },
+      body: "{",
+    });
+    expect(r.status).toBe(400);
+    expect(r.type).toContain("application/json");
+    expect(JSON.parse(r.body).error).toBe("The request body is not valid JSON.");
+    expect(r.body).not.toMatch(/at .*\.(js|ts):\d+/);
   });
 });
 

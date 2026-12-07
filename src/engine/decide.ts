@@ -93,11 +93,13 @@ export function decide(b: EvidenceBundle): Verdict {
   const failed = ev.filter((e) => e.conditions.some((c) => c.state === "failed"));
   ev = ev.filter((e) => !failed.includes(e));
   if (failed.length) rules.push("F3-condition-failed");
-  const conditional = ev.filter((e) => e.conditions.some((c) => c.state === "pending"));
 
   const superseded = ev.filter((e) => e.supersededAt !== undefined && e.supersededAt <= b.asOf);
   ev = ev.filter((e) => !superseded.includes(e));
   if (superseded.length) rules.push("F4-superseded");
+
+  // Computed after supersession: a replaced promise cannot come back as a condition.
+  const conditional = ev.filter((e) => e.conditions.some((c) => c.state === "pending"));
 
   const unconditional = ev.filter((e) => !conditional.includes(e));
   const binding = unconditional.filter((e) => BINDING.has(e.authority));
@@ -137,14 +139,22 @@ export function decide(b: EvidenceBundle): Verdict {
     )} disagree. Which one stands?`;
   } else if (
     freeBinding.length &&
-    chargeBinding.some((c) => freeBinding.some((f) => f.authority === c.authority))
+    chargeBinding.some((c) => AUTHORITY_RANK[c.authority] >= AUTHORITY_RANK[freeBinding[0]!.authority])
   ) {
-    rules.push("T4-same-rank-opposite");
+    // A binding charge at least as strong as the strongest free promise: neither
+    // simply wins. (A weaker charge, such as an agency message against a
+    // client-accepted inclusion, is outranked under T2 instead.)
+    rules.push("T4-binding-opposite");
     verdict = "CONFLICT";
     status = "CONFLICT";
     supporting = freeBinding;
-    conflicting = chargeBinding;
-    question = `Two ${freeBinding[0]!.authority === "CLIENT_ACCEPTED" ? "accepted" : "sent"} messages disagree about this item. Which one stands?`;
+    conflicting = chargeBinding
+      .filter((c) => AUTHORITY_RANK[c.authority] >= AUTHORITY_RANK[freeBinding[0]!.authority])
+      .sort(byRankThenDate);
+    const kind = (e: Ev) => (e.authority === "CLIENT_ACCEPTED" ? "accepted" : "sent");
+    question = `The ${kind(freeBinding[0]!)} ${quoted(freeBinding[0]!.quote)} and the ${kind(conflicting[0]!)} ${quoted(
+      conflicting[0]!.quote,
+    )} disagree. Which one stands?`;
   } else if (freeBinding.length) {
     rules.push("T2-binding-free");
     verdict = "INCLUDED";
@@ -157,7 +167,8 @@ export function decide(b: EvidenceBundle): Verdict {
     rules.push("T5-conditional");
     verdict = "CONDITIONAL";
     status = "UNRESOLVED";
-    supporting = conditional.filter((e) => FREE.has(e.effect));
+    // Only a binding promise can decide the line, even conditionally.
+    supporting = conditional.filter((e) => FREE.has(e.effect) && BINDING.has(e.authority)).sort(byRankThenDate);
     const pending = supporting[0]!.conditions.find((c) => c.state === "pending")!;
     question = `Has ${pending.label}?`;
   } else if (limitAccepted.some(crosses)) {

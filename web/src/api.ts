@@ -36,5 +36,6 @@ export const api = {
     fetch(`/api/quotes/${encodeURIComponent(quoteId)}/what-if?link=${encodeURIComponent(linkId)}`).then((r) =>
       json<WhatIf>(r),
     ),
-  reset: () => fetch("/api/reset", { method: "POST" }).then((r) => json<{ ok: boolean }>(r)),
+  reset: () =>
+    fetch("/api/reset", { method: "POST", headers: { "x-before-send": "1" } }).then((r) => json<{ ok: boolean }>(r)),
 };

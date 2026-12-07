@@ -242,7 +242,7 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 | You see | Do this |
 | --- | --- |
 | `before-send needs Node.js 22 or newer` | Install Node.js 22 or newer from https://nodejs.org |
-| `Port 8787 is already in use` | Another copy is running, or the port is taken. Start on another port: `PORT=8788 npm --prefix before-send start` (PowerShell: `$env:PORT=8788; npm --prefix before-send start`) |
+| `Port 8787 is already in use` | Another copy is running, or the port is taken. Start on another port: `BEFORE_SEND_PORT=8788 npm --prefix before-send start` (PowerShell: `$env:BEFORE_SEND_PORT=8788; npm --prefix before-send start`) |
 | `Could not open the store ... internal error` | The store's `.relate.lock` files are missing (some copy tools skip dotfiles). Restore them: `git -C before-send checkout -- data/store` |
 | npm warns about install scripts for `koffi` or `esbuild` | Harmless: the native builds arrive as platform packages, no script needs to run |
 | An unsupported platform | Relate ships prebuilt for macOS (arm64, x64), Linux (x64, arm64) and Windows (x64) |
@@ -254,7 +254,12 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 - The agent comparison covers one agent on three lines, and the agent alone was already right.
 - The facts behind each message (which item it is about, what it promises) are confirmed by hand in
   `facts.json`. A form for confirming new messages is not part of this version.
+- Two rules are implemented and tested in the engine but not yet fed from the store: an accepted
+  change order replacing an earlier promise, and standing no-charge policies. The demo store has
+  neither, so they never fire there (see [docs/design.md](docs/design.md)).
 - `@relate/relate` 1.5.0 exposes no `close()`, so a store is released only when its process exits.
+- The server answers only requests addressed to `127.0.0.1` or `localhost`, and Reset needs a
+  header the page sends, so another website open in the same browser cannot drive it.
 
 ## Tests
 

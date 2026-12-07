@@ -61,7 +61,7 @@ export function buildMcpServer(getStore: () => Store): McpServer {
       description:
         "Full-text search over every message in the project history (emails, chats, internal notes, drafts) " +
         "and over the names each deliverable has had. Returns message ids, dates, speakers and text.",
-      inputSchema: { query: z.string().min(1), limit: z.number().int().min(1).max(25).optional() },
+      inputSchema: { query: z.string().min(1).max(500), limit: z.number().int().min(1).max(25).optional() },
     },
     ({ query, limit }) => {
       const store = getStore();
