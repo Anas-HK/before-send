@@ -15,13 +15,18 @@
     "seed": "tsx scripts/seed.ts --source data/story --out data/store --force --sha-file data/STORE_SHA",
     "store-sha": "tsx scripts/store-sha.ts",
     "seed:tiny": "tsx scripts/seed.ts --source data/tiny --out .tmp/tiny-store --force",
-    "experiment:edges": "tsx scripts/experiment-edges.ts"
+    "experiment:edges": "tsx scripts/experiment-edges.ts",
+    "start": "tsx src/server/main.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@relate/relate": "1.5.0",
-    "tsx": "4.23.15"
+    "express": "5.3.0",
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/express": "5.0.6",
     "@types/node": "22.20.7",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

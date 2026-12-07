@@ -1,0 +1,158 @@
+// MCP tools served at /mcp (Streamable HTTP, stateless). They read the same
+// graph the page uses. what_if_without deletes nothing permanently: it runs
+// inside a transaction that is rolled back.
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { Store } from "../graph/db.ts";
+import { dt, iso } from "../graph/time.ts";
+import { buildFtQuery } from "../engine/text.ts";
+import { checkQuote, whatIfCheck } from "../engine/check.ts";
+import { evidenceGraph } from "../engine/evidence-graph.ts";
+import type { Ev, Verdict } from "../engine/types.ts";
+import { ENGINE_VERSION } from "../paths.ts";
+
+export const TOOL_NAMES = ["search_project", "check_quote", "explain_line", "what_if_without"] as const;
+
+function json(value: unknown) {
+  return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
+}
+
+function evidence(e: Ev) {
+  return {
+    quote: e.quote,
+    source: e.source.messageId,
+    date: e.at.slice(0, 10),
+    speaker: e.source.speaker,
+    status: e.source.status,
+    authority: e.authority,
+    effect: e.effect,
+  };
+}
+
+function summary(v: Verdict) {
+  return {
+    line: v.n,
+    text: v.text,
+    recommendation: v.recommendation,
+    status: v.status,
+    committed: v.committed.verdict,
+    item:
+      v.resolution.kind === "one"
+        ? { deliverable: v.resolution.deliverableName, matchedName: v.resolution.via[0]!.aliasText }
+        : { unresolved: v.resolution.kind, candidates: v.resolution.candidates.map((c) => c.deliverableName) },
+    evidence: v.committed.supporting.map(evidence),
+    outranked: v.committed.overridden.map(evidence),
+    conflicts: v.committed.conflicting.map(evidence),
+    priceApproval: v.authorised.approval
+      ? { quote: v.authorised.approval.quote, source: v.authorised.approval.messageId, date: v.authorised.approval.at.slice(0, 10) }
+      : null,
+    question: v.question ?? null,
+    decisiveLinks: v.decisiveLinks,
+  };
+}
+
+export function buildMcpServer(getStore: () => Store): McpServer {
+  const server = new McpServer({ name: "before-send", version: ENGINE_VERSION });
+
+  server.registerTool(
+    "search_project",
+    {
+      title: "Search the client history",
+      description:
+        "Full-text search over every message in the project history (emails, chats, internal notes, drafts) " +
+        "and over the names each deliverable has had. Returns message ids, dates, speakers and text.",
+      inputSchema: { query: z.string().min(1), limit: z.number().int().min(1).max(25).optional() },
+    },
+    ({ query, limit }) => {
+      const store = getStore();
+      const q = buildFtQuery(query);
+      if (q === null) return json({ query, messages: [], names: [] });
+      const messages = store
+        .run(
+          `MATCH (m:Message)-[:BY]->(p:Party)
+           SEARCH m IN (FULLTEXT INDEX message_text FOR $q LIMIT $limit) SCORE AS score
+           RETURN m.id AS id, m.at AS at, m.status AS status, m.channel AS channel, p.name AS speaker,
+                  p.side AS side, m.text AS text, score ORDER BY score DESC`,
+          { q, limit: limit ?? 10 },
+        )
+        .map((r) => ({ ...r, at: iso(r.at) }));
+      const names = store.run(
+        `MATCH (a:Alias)-[n:NAMES]->(d:Deliverable)
+         SEARCH a IN (FULLTEXT INDEX alias_text FOR $q LIMIT 10) SCORE AS score
+         RETURN a.text AS name, d.name AS deliverable, n.validFrom AS since ORDER BY score DESC`,
+        { q },
+      ).map((r) => ({ ...r, since: iso(r.since) }));
+      return json({ query, messages, names });
+    },
+  );
+
+  server.registerTool(
+    "check_quote",
+    {
+      title: "Check a draft quote before sending it",
+      description:
+        "Checks every line of a draft quote against the client history graph and returns CHARGE, NO_CHARGE or " +
+        "ASK per line, with the exact quoted messages behind each answer and the question to ask when evidence " +
+        "is missing. Missing evidence is never a reason to charge.",
+      inputSchema: {
+        quoteId: z.string().min(1),
+        line: z.number().int().min(1).optional(),
+        asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional(),
+      },
+    },
+    ({ quoteId, line, asOf }) => {
+      const c = checkQuote(getStore(), quoteId, { ...(line ? { line } : {}), ...(asOf ? { asOf } : {}) });
+      return json({ quoteId, asOf: c.asOf, storeSha: c.storeSha, lines: c.verdicts.map(summary) });
+    },
+  );
+
+  server.registerTool(
+    "explain_line",
+    {
+      title: "Explain one quote line in full",
+      description:
+        "Returns the full decision for one quote line: how the line was matched to a deliverable, every piece of " +
+        "evidence with its authority, the rules that fired, and the evidence graph (nodes and links) around it.",
+      inputSchema: { quoteId: z.string().min(1), line: z.number().int().min(1) },
+    },
+    ({ quoteId, line }) => {
+      const store = getStore();
+      const v = checkQuote(store, quoteId, { line }).verdicts[0]!;
+      const graph = v.resolution.kind === "one" ? evidenceGraph(store, v.resolution.deliverableId) : null;
+      return json({ ...summary(v), rulesFired: v.rulesFired, resolution: v.resolution, graph });
+    },
+  );
+
+  server.registerTool(
+    "what_if_without",
+    {
+      title: "What if one link in the graph were removed?",
+      description:
+        "Re-checks the quote with one link removed (for example a name link, the client's acceptance of the " +
+        "agreement, or a price approval), explains how each answer changes, then rolls the change back. " +
+        "Link ids come from decisiveLinks in check_quote.",
+      inputSchema: { quoteId: z.string().min(1), linkId: z.string().min(1), line: z.number().int().min(1).optional() },
+    },
+    ({ quoteId, linkId, line }) => {
+      const w = whatIfCheck(getStore(), quoteId, linkId, line ? { line } : {});
+      return json({
+        link: w.link,
+        lines: w.before.verdicts.map((b, i) => ({
+          line: b.n,
+          text: b.text,
+          withLink: b.recommendation,
+          withoutLink: w.without.verdicts[i]!.recommendation,
+          questionWithoutLink: w.without.verdicts[i]!.question ?? null,
+          afterRollback: w.afterRollback.verdicts[i]!.recommendation,
+          why: w.explanations[i],
+        })),
+        rolledBack: w.before.storeSha === w.afterRollback.storeSha,
+      });
+    },
+  );
+
+  return server;
+}
+
+// Exported for tests that assert dates parse the same way the tools do.
+export const _internal = { dt };

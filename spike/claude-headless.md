@@ -29,8 +29,23 @@ appear only in the operator's personal instruction files. Under both `--safe-mod
 Windows user folder in the working-directory path, which the sanitiser strips before any run
 is published.
 
-## Arm C ("files plus the checker"), to test once the MCP endpoint exists
+## Arm C ("files plus the checker"), tested 2026-12-07
 
-Same command plus `--strict-mcp-config --mcp-config <file> --allowedTools "mcp__before-send"`.
-If `--safe-mode` also drops `--mcp-config` servers, both arms switch to
-`--restricted --strict-mcp-config`, so the arms keep identical isolation.
+`--safe-mode` drops `--mcp-config` servers too (startup event: `mcp_servers: []`, no
+`mcp__before-send__*` tools), so it cannot run arm C. Both arms therefore use
+`--restricted --strict-mcp-config` for identical isolation:
+
+```
+claude -p "<prompt>" \
+  --output-format stream-json --verbose \
+  --model claude-sonnet-5-5 \
+  --tools "Read,Glob,Grep" \
+  --permission-mode dontAsk --permission-prompts none \
+  --no-session-persistence \
+  --restricted --strict-mcp-config \
+  --mcp-config <file> --allowedTools "mcp__before-send"     # arm C only
+```
+
+Result: the before-send server shows as `connected`; the tools list is `Glob, Grep, Read` plus
+the four `mcp__before-send__*` tools. Asked for Q-DEMO, the run called `check_quote` once and
+reported NO_CHARGE, CHARGE, ASK ("Has the client approved Q-3?"). 2 turns, about 4 s.
