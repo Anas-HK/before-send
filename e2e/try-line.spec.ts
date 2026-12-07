@@ -67,3 +67,11 @@ test("the approved work at another price is a question, not a charge", async ({ 
   await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
   await expect(page.getByTestId("try-result")).toContainText("but this line says USD 2500. Which price stands?");
 });
+
+test("Reset demo also clears the line of your own", async ({ page }) => {
+  await page.getByRole("button", { name: "Online booking page" }).click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await page.getByTestId("reset").click();
+  await expect(page.getByTestId("try-text")).toHaveValue("");
+  await expect(page.getByTestId("try-result")).toHaveCount(0);
+});

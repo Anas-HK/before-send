@@ -19,13 +19,14 @@ from, and answers **CHARGE**, **NO CHARGE** or **ASK**, with the exact sentence 
 Missing evidence is never a reason to charge: when the graph cannot settle a line, the answer is ASK,
 with one question that would.
 
-**Why not just ask an AI?** On this small, clean history, Claude alone was right on all three lines,
-every time (see [Agent comparison](#agent-comparison)). What before-send adds is what a model's
-answer does not carry: the same answer every time from the same graph; the exact sentence and the
-path that led to it; a what-if that shows which facts each answer stands on; and a rule that a
-missing fact never turns into a charge. On the demo store, removing any one of the 41 links behind
-the three answers never produced a new confident answer, only ASK
-([What depended on the graph](#what-depended-on-the-graph)). The graph is also served to agents over
+**Why not just ask an AI?** On this small, clean history, Claude alone was right on all three lines
+in every run, and cited the deciding messages (see [Agent comparison](#agent-comparison)). What
+before-send adds is different in kind. Its answer is worked out from facts in a graph by fixed rules,
+so you can see which facts each answer stands on and test what happens without any one of them (the
+what-if). A missing fact can never turn into a charge: a property test checks that over 2,000 random
+cases, and on the demo store, removing any one of the 41 links behind the three answers never
+produced a new confident answer, only ASK ([What depended on the graph](#what-depended-on-the-graph)).
+The quote can be checked as of any day in the project. And the same graph is served to agents over
 MCP, so an agent drafting a quote can ask the checker instead of guessing.
 
 ![The draft quote with a verdict on each line, the hours at stake, and the timeline of the project above it](docs/screenshot-quote.png)
@@ -97,9 +98,10 @@ start.
 5. **Try a line of your own.** Under the quote, type any line, or pick an example. "Spacing fixes
    on the Design v4 screens" reaches the same July promise through another name (NO CHARGE). "Online
    booking page" matches no name in the history, so the checker asks which item it is instead of
-   guessing. The client's USD 250 approval is only for "listing editing": "Permanently delete the
-   Google listing", or listing edits "for USD 2500", get ASK with that approval shown for comparison,
-   never CHARGE.
+   guessing. The client's USD 250 approval is only for "listing editing", and one approval pays
+   once: "Permanently delete the Google listing", listing edits "for USD 2500", and even "Let staff
+   edit the Google listing hours" (line 2 already charges against that approval) all get ASK, with
+   the approval shown for comparison, never CHARGE.
 
 ![Removing the "new dashboard" name link turns line 1 into ASK, with the reason](docs/screenshot-what-if.png)
 
@@ -190,7 +192,7 @@ three answers.
 **Mode.** Embedded and in-process, in two places, with the same engine code:
 
 - **Node.js** (`npm start`, the terminal checker, MCP): `@relate/relate` 1.5.0. The store is a
-  directory created with the JSON snapshot codec, so the whole graph is one readable, diffable file:
+  directory created with the JSON snapshot codec, so the whole graph is one JSON file:
   [data/store/graph.json](data/store/graph.json). `npm start` copies the committed store to a working
   copy; the committed files are only ever opened read-only.
 - **The browser** (the GitHub Pages link): `@relate/relate-wasm` 1.5.0, in memory. The committed

@@ -16,18 +16,23 @@ type Shipped = Snapshot & { storeSha: string };
 
 let snapshot: Shipped | null = null;
 let db: RelateDb | null = null;
-let store: Store | null = null;
+let starting: Promise<Store> | null = null;
 
-async function ready(): Promise<Store> {
-  if (store) return store;
-  await init({ module_or_path: wasmUrl });
-  const r = await fetch(new URL("store.json", document.baseURI));
-  if (!r.ok) throw new Error(`Could not load the project graph (store.json answered ${r.status}).`);
-  snapshot = (await r.json()) as Shipped;
-  db = new RelateDb();
-  loadSnapshot(db, snapshot);
-  store = browserStore(db, "browser");
-  return store;
+/** Start Relate and load the graph once, however many calls arrive while it starts. */
+function ready(): Promise<Store> {
+  starting ??= (async () => {
+    await init({ module_or_path: wasmUrl });
+    const r = await fetch(new URL("store.json", document.baseURI));
+    if (!r.ok) throw new Error(`Could not load the project graph (store.json answered ${r.status}).`);
+    snapshot = (await r.json()) as Shipped;
+    db = new RelateDb();
+    loadSnapshot(db, snapshot);
+    return browserStore(db, "browser");
+  })();
+  starting.catch(() => {
+    starting = null;
+  });
+  return starting;
 }
 
 export const browserApi = {

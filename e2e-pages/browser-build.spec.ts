@@ -4,11 +4,15 @@
 import { test, expect, type Page } from "@playwright/test";
 
 let apiCalls: string[] = [];
+let graphLoads = 0;
 
 test.beforeEach(async ({ page }) => {
   apiCalls = [];
+  graphLoads = 0;
   page.on("request", (r) => {
-    if (/\/(api|mcp)\b/.test(new URL(r.url()).pathname)) apiCalls.push(r.url());
+    const path = new URL(r.url()).pathname;
+    if (/\/(api|mcp)\b/.test(path)) apiCalls.push(r.url());
+    if (path.endsWith("/store.json")) graphLoads += 1;
   });
   await page.goto("./");
   await expect(page.getByTestId("verdict-1")).toHaveText("NO CHARGE", { timeout: 45_000 });
@@ -21,6 +25,11 @@ test.afterEach(() => {
 async function verdicts(page: Page) {
   return [await page.getByTestId("verdict-1").innerText(), await page.getByTestId("verdict-2").innerText(), await page.getByTestId("verdict-3").innerText()];
 }
+
+test("loads the project graph once", async ({ page }) => {
+  await expect(page.getByTestId("timeline")).toBeVisible();
+  expect(graphLoads).toBe(1);
+});
 
 test("checks the quote in the tab, on the committed graph", async ({ page }) => {
   expect(await verdicts(page)).toEqual(["NO CHARGE", "CHARGE", "ASK"]);

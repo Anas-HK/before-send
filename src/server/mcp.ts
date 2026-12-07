@@ -4,13 +4,19 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Store } from "../graph/store.ts";
-import { dt, iso } from "../graph/time.ts";
+import { asOfInput, dt, iso } from "../graph/time.ts";
 import { buildFtQuery } from "../engine/text.ts";
 import { checkCustomLine, checkQuote, whatIfCheck } from "../engine/check.ts";
 import { evidenceGraph } from "../engine/evidence-graph.ts";
 import { whereItStands } from "../engine/thread.ts";
 import type { Ev, Verdict } from "../engine/types.ts";
 import { ENGINE_VERSION } from "../paths.ts";
+
+/** A moment: a plain day (the end of that day, UTC) or a UTC timestamp. */
+const AS_OF = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z)?$/)
+  .describe("A day like 2026-09-19 (meaning the end of that day, UTC) or a UTC timestamp like 2026-09-19T16:40:00Z.");
 
 export const TOOL_NAMES = ["search_project", "check_quote", "check_line", "explain_line", "what_if_without"] as const;
 
@@ -112,11 +118,11 @@ export function buildMcpServer(getStore: () => Store): McpServer {
       inputSchema: {
         quoteId: z.string().min(1),
         line: z.number().int().min(1).optional(),
-        asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional(),
+        asOf: AS_OF.optional(),
       },
     },
     ({ quoteId, line, asOf }) => {
-      const c = checkQuote(getStore(), quoteId, { ...(line ? { line } : {}), ...(asOf ? { asOf } : {}) });
+      const c = checkQuote(getStore(), quoteId, { ...(line ? { line } : {}), ...(asOf ? { asOf: asOfInput(asOf) } : {}) });
       return json({ quoteId, asOf: c.asOf, storeSha: c.storeSha, lines: c.verdicts.map(summary) });
     },
   );
@@ -138,7 +144,7 @@ export function buildMcpServer(getStore: () => Store): McpServer {
           .boolean()
           .optional()
           .describe("True when the work writes to a system outside the product, such as the client's Google listing."),
-        asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional(),
+        asOf: AS_OF.optional(),
       },
     },
     ({ quoteId, text, changeKind, hours, touchesOutsideSystem, asOf }) => {
@@ -146,7 +152,7 @@ export function buildMcpServer(getStore: () => Store): McpServer {
         getStore(),
         quoteId,
         { text, changeKind, ...(hours !== undefined ? { hours } : {}), touches: touchesOutsideSystem ? ["write_external"] : [] },
-        asOf,
+        asOf ? asOfInput(asOf) : undefined,
       );
       return json(summary(v));
     },

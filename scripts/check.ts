@@ -25,10 +25,11 @@ const { values, positionals } = parseArgs({
 });
 
 const quoteId = positionals[0] ?? "Q-DEMO";
-const opts = {
+// Read inside main(), so a date the checker cannot read is reported in one sentence.
+const options = () => ({
   ...(values.line ? { line: Number(values.line) } : {}),
   ...(values["as-of"] ? { asOf: asOfInput(values["as-of"]) } : {}),
-};
+});
 
 const SAY: Record<Verdict["recommendation"], string> = {
   CHARGE: "CHARGE",
@@ -80,6 +81,7 @@ function printCheck(c: QuoteCheck): void {
 }
 
 function main(): void {
+  const opts = options();
   let dir: string;
   const writable = Boolean(values.without);
   if (values.store) {

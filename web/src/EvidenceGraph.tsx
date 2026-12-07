@@ -235,7 +235,10 @@ export function EvidenceGraph({ graph, verdict, removedLinkId }: Props) {
       const cy = cytoscape({
         container: box.current,
         elements,
+        // A picture to read, not to rearrange: no zooming, panning or dragging it out of its box.
         userZoomingEnabled: false,
+        userPanningEnabled: false,
+        autoungrabify: true,
         boxSelectionEnabled: false,
         style: [
           {

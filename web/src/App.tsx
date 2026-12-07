@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, IN_BROWSER, type CustomLine, type LineVerdict, type QuoteCheck, type Timeline as TimelineData, type WhatIf } from "./api.ts";
 import { EvidencePane } from "./EvidencePane.tsx";
 import { QuoteSheet } from "./QuoteSheet.tsx";
@@ -22,12 +22,24 @@ export function App() {
   const [customBusy, setCustomBusy] = useState(false);
   const [customError, setCustomError] = useState<string | null>(null);
 
+  // Answers can arrive out of order (a slow check, then a quick one): only the
+  // latest request of each kind may update the page.
+  const latest = useRef({ check: 0, whatIf: 0, custom: 0 });
+  const [resets, setResets] = useState(0);
+  const failed = (e: Error) =>
+    IN_BROWSER ? `Could not run the checker in this tab: ${e.message}` : `${e.message} Is npm start still running?`;
+
   const load = useCallback((at: string | null) => {
     setError(null);
+    const token = ++latest.current.check;
     api
       .check(QUOTE, at)
-      .then(setCheck)
-      .catch((e: Error) => setError(`${e.message} Is npm start still running?`));
+      .then((c) => {
+        if (token === latest.current.check) setCheck(c);
+      })
+      .catch((e: Error) => {
+        if (token === latest.current.check) setError(failed(e));
+      });
   }, []);
 
   const loadTimeline = useCallback(() => {
@@ -50,14 +62,20 @@ export function App() {
   const runCustom = (line: CustomLine, at: string | null) => {
     setCustomBusy(true);
     setCustomError(null);
+    const token = ++latest.current.custom;
     api
       .checkLine(QUOTE, line, at)
-      .then(setCustom)
+      .then((v) => {
+        if (token === latest.current.custom) setCustom(v);
+      })
       .catch((e: Error) => {
+        if (token !== latest.current.custom) return;
         setCustom(null);
         setCustomError(e.message);
       })
-      .finally(() => setCustomBusy(false));
+      .finally(() => {
+        if (token === latest.current.custom) setCustomBusy(false);
+      });
   };
 
   const checkCustom = (line: CustomLine) => {
@@ -67,26 +85,38 @@ export function App() {
 
   const pickMoment = (at: string | null) => {
     setAsOf(at);
+    latest.current.whatIf++; // a what-if still on its way belongs to the old moment
     setWhatIf(null);
+    setBusyLink(null);
     load(at);
     if (customLine) runCustom(customLine, at);
   };
 
   const remove = (linkId: string) => {
     setBusyLink(linkId);
+    const token = ++latest.current.whatIf;
     api
       .whatIf(QUOTE, linkId, asOf)
-      .then(setWhatIf)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setBusyLink(null));
+      .then((w) => {
+        if (token === latest.current.whatIf) setWhatIf(w);
+      })
+      .catch((e: Error) => {
+        if (token === latest.current.whatIf) setError(e.message);
+      })
+      .finally(() => {
+        if (token === latest.current.whatIf) setBusyLink(null);
+      });
   };
 
   const reset = () => {
+    latest.current.whatIf++;
+    latest.current.custom++;
     setWhatIf(null);
     setAsOf(null);
     setCustomLine(null);
     setCustom(null);
     setCustomError(null);
+    setResets((n) => n + 1); // a fresh, empty "Try a line" box
     setSelected((n) => (n === 0 ? 1 : n));
     api
       .reset()
@@ -126,6 +156,7 @@ export function App() {
         <main className="desk">
           <QuoteSheet check={check} selected={selected} onSelect={select} whatIf={whatIf}>
             <TryLine
+              key={resets}
               result={custom}
               selected={selected === 0}
               busy={customBusy}

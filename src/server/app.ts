@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Store } from "../graph/store.ts";
-import { iso } from "../graph/time.ts";
+import { asOfInput, iso } from "../graph/time.ts";
 import { checkCustomLine, checkQuote, loadQuote, whatIfCheck } from "../engine/check.ts";
 import { present } from "../engine/present.ts";
 import { quoteTimeline } from "../engine/timeline.ts";
@@ -21,9 +21,10 @@ function fail(res: Response, e: unknown, status = 400) {
   res.status(status).json({ error: e instanceof Error ? e.message : String(e) });
 }
 
+/** ?asOf= as a plain day (the end of that day) or a UTC timestamp; throws a readable error otherwise. */
 function asOfParam(req: Request): { asOf?: string } {
   const v = req.query.asOf;
-  return typeof v === "string" && v ? { asOf: v } : {};
+  return typeof v === "string" && v ? { asOf: asOfInput(v) } : {};
 }
 
 /** Header the page sends on POST requests; a cross-site page cannot send it without a preflight. */
@@ -61,8 +62,14 @@ export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } =
   });
 
   app.get("/api/quotes/:id/check", (req, res) => {
+    let opts: { asOf?: string };
     try {
-      const c = checkQuote(holder.current, req.params.id, asOfParam(req));
+      opts = asOfParam(req);
+    } catch (e) {
+      return fail(res, e, 400);
+    }
+    try {
+      const c = checkQuote(holder.current, req.params.id, opts);
       res.json({ ...c, verdicts: c.verdicts.map((v) => present(holder.current, v, c.asOf)) });
     } catch (e) {
       fail(res, e, 404);
@@ -129,6 +136,11 @@ export function createApp(holder: StoreHolder, opts: { extraHosts?: string[] } =
     }
     const s = holder.reset();
     res.json({ ok: true, storeSha: checkQuote(s, "Q-DEMO").storeSha });
+  });
+
+  // Any other /api path: a JSON 404, never Express's HTML page.
+  app.use("/api", (req, res) => {
+    res.status(404).json({ error: `No such API route: ${req.method} ${req.originalUrl}` });
   });
 
   // MCP, stateless: a fresh server and transport per request.
