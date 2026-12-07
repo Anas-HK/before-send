@@ -22,7 +22,10 @@ jobs:
           - { os: ubuntu-latest, node: 24 }
     runs-on: ${{ matrix.os }}
     steps:
+      # Full history: the private-names scanner's tests read commit messages and old file names.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
