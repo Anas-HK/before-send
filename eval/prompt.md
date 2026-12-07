@@ -1,0 +1,1 @@
+Check the draft quote in quote-Q-DEMO.md before it is sent. Follow the rules in rules.md. The project history (messages by month and the signed agreement) is in the other files in this folder. Use whatever tools you have. Return one entry per quote line.

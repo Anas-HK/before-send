@@ -1,0 +1,108 @@
+[
+  {
+    "arm": "A",
+    "name": "Files alone",
+    "runs": 3,
+    "validRuns": 3,
+    "answers": 9,
+    "correct": 9,
+    "wrongCharges": 0,
+    "wronglyFree": 0,
+    "unnecessaryAsks": 0,
+    "citedDecisiveEvidence": 9,
+    "askedTheRightQuestion": 3,
+    "askLines": 3,
+    "linesConsistentAcrossRuns": 3,
+    "perLine": [
+      {
+        "line": 1,
+        "answers": [
+          "NO_CHARGE",
+          "NO_CHARGE",
+          "NO_CHARGE"
+        ],
+        "consistent": true
+      },
+      {
+        "line": 2,
+        "answers": [
+          "CHARGE",
+          "CHARGE",
+          "CHARGE"
+        ],
+        "consistent": true
+      },
+      {
+        "line": 3,
+        "answers": [
+          "ASK",
+          "ASK",
+          "ASK"
+        ],
+        "consistent": true
+      }
+    ],
+    "totals": {
+      "durationSeconds": 66,
+      "turns": 33,
+      "inputTokens": 80017,
+      "outputTokens": 8958,
+      "checkerCalls": 0
+    },
+    "model": "claude-sonnet-5-5",
+    "claudeCodeVersion": "2.1.337"
+  },
+  {
+    "arm": "C",
+    "name": "Files plus the checker",
+    "runs": 3,
+    "validRuns": 3,
+    "answers": 9,
+    "correct": 9,
+    "wrongCharges": 0,
+    "wronglyFree": 0,
+    "unnecessaryAsks": 0,
+    "citedDecisiveEvidence": 9,
+    "askedTheRightQuestion": 3,
+    "askLines": 3,
+    "linesConsistentAcrossRuns": 3,
+    "perLine": [
+      {
+        "line": 1,
+        "answers": [
+          "NO_CHARGE",
+          "NO_CHARGE",
+          "NO_CHARGE"
+        ],
+        "consistent": true
+      },
+      {
+        "line": 2,
+        "answers": [
+          "CHARGE",
+          "CHARGE",
+          "CHARGE"
+        ],
+        "consistent": true
+      },
+      {
+        "line": 3,
+        "answers": [
+          "ASK",
+          "ASK",
+          "ASK"
+        ],
+        "consistent": true
+      }
+    ],
+    "totals": {
+      "durationSeconds": 48,
+      "turns": 36,
+      "inputTokens": 94762,
+      "outputTokens": 6410,
+      "checkerCalls": 3
+    },
+    "model": "claude-sonnet-5-5",
+    "claudeCodeVersion": "2.1.337"
+  }
+]

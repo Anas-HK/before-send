@@ -16,7 +16,11 @@
     "store-sha": "tsx scripts/store-sha.ts",
     "seed:tiny": "tsx scripts/seed.ts --source data/tiny --out .tmp/tiny-store --force",
     "experiment:edges": "tsx scripts/experiment-edges.ts",
-    "start": "tsx src/server/main.ts"
+    "start": "tsx src/server/main.ts",
+    "eval:transcripts": "tsx eval/build-transcripts.ts",
+    "eval:run": "tsx eval/run.ts",
+    "eval:sanitize": "tsx eval/sanitize-runs.ts",
+    "eval:score": "tsx eval/score.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

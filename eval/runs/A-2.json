@@ -1,0 +1,70 @@
+{
+  "arm": "A",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "claudeCodeVersion": "2.1.337",
+  "authentication": "Claude login (no API key)",
+  "checkerConnected": false,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read"
+  ],
+  "toolCalls": {
+    "Glob": 1,
+    "Read": 8,
+    "StructuredOutput": 1
+  },
+  "successfulCheckerCalls": 0,
+  "valid": true,
+  "turns": 11,
+  "durationMs": 23045,
+  "usage": {
+    "inputTokens": 6,
+    "cacheReadTokens": 15082,
+    "cacheCreationTokens": 11588,
+    "outputTokens": 3103
+  },
+  "notionalCostUsd": 0.0789022,
+  "answer": {
+    "lines": [
+      {
+        "line": 1,
+        "recommendation": "NO_CHARGE",
+        "cited": [
+          "M-0712",
+          "M-0805",
+          "M-0920",
+          "M-0923",
+          "M-0924"
+        ],
+        "question": null,
+        "reason": "Remove the charge. In M-0712 the agency told the client that tweaks to the final design (Design v4) are free once it is live, and the dashboard went live on 2026-08-05 (M-0805). The line is a design tweak to that dashboard, which the client now calls the new dashboard (M-0920). The internal note to quote it (M-0922) is not binding.\n\nCheck before sending: I read the new dashboard design shared in M-0923 (bigger appointment list, tomorrow's first patient pinned) as a tweak to Design v4, as the quote labels it. The pinned patient could be seen as a new feature, which the free-tweak promise would not cover. No price for it has been sent or approved, so it still could not be charged on this quote."
+      },
+      {
+        "line": 2,
+        "recommendation": "CHARGE",
+        "cited": [
+          "SA-1-4",
+          "M-0928",
+          "M-1002"
+        ],
+        "question": null,
+        "reason": "Listing editing is excluded from the signed agreement (SA-1-4). The agency offered it for USD 250 (M-0928) and the client approved that price (M-1002). The goodwill free offer (M-0929) was a draft that was never sent, so it does not count. Bill the agreed USD 250, not an amount worked out from the 10-hour estimate."
+      },
+      {
+        "line": 3,
+        "recommendation": "ASK",
+        "cited": [
+          "M-0814",
+          "M-0813",
+          "M-0909",
+          "M-1001",
+          "M-1003"
+        ],
+        "question": "Has the client approved SMS quote Q-3 (USD 400), or do they intend to? If so, this WhatsApp template tweak is free.",
+        "reason": "The agency promised in writing to do the WhatsApp template tweak free if the client approves Q-3 (M-0814). Q-3 is still undecided (M-0909, M-1001), so the condition is pending. The approval in M-1002 was for listing editing, not Q-3. The free design tweaks promise in M-0712 is about the dashboard design and does not cover the reminder template. No price for this tweak has been approved, so it should not be charged as drafted."
+      }
+    ]
+  }
+}

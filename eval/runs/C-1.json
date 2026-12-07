@@ -1,0 +1,72 @@
+{
+  "arm": "C",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "claudeCodeVersion": "2.1.337",
+  "authentication": "Claude login (no API key)",
+  "checkerConnected": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "mcp__before-send__check_quote",
+    "mcp__before-send__explain_line",
+    "mcp__before-send__search_project",
+    "mcp__before-send__what_if_without"
+  ],
+  "toolCalls": {
+    "Glob": 1,
+    "Read": 8,
+    "mcp__before-send__check_quote": 1,
+    "StructuredOutput": 1
+  },
+  "successfulCheckerCalls": 1,
+  "valid": true,
+  "turns": 12,
+  "durationMs": 15729,
+  "usage": {
+    "inputTokens": 6,
+    "cacheReadTokens": 12450,
+    "cacheCreationTokens": 19135,
+    "outputTokens": 2117
+  },
+  "notionalCostUsd": 0.098967,
+  "answer": {
+    "lines": [
+      {
+        "line": 1,
+        "recommendation": "NO_CHARGE",
+        "cited": [
+          "M-0712",
+          "M-0805",
+          "M-0920"
+        ],
+        "question": null,
+        "reason": "The agency told the client in writing that tweaks to the final design are free once it is live (M-0712). The dashboard went live on 2026-08-05 (M-0805), and \"new dashboard\" is the client's name for it (M-0920). The internal note to quote it (M-0922) is not binding. Check before sending: the design shared in M-0923 pins tomorrow's first patient at the top, which could be seen as a new feature rather than a tweak. This answer relies on the quote classing the line as a design tweak."
+      },
+      {
+        "line": 2,
+        "recommendation": "CHARGE",
+        "cited": [
+          "SA-1-4",
+          "M-0610",
+          "M-0928",
+          "M-1002"
+        ],
+        "question": null,
+        "reason": "The signed agreement excludes editing the listing (SA-1-4, M-0610). The agency offered to add it for USD 250 (M-0928), and the client approved that price (M-1002). The free-of-charge message (M-0929) is a draft that was never sent. Bill the approved USD 250, whatever the 10-hour estimate would otherwise come to."
+      },
+      {
+        "line": 3,
+        "recommendation": "ASK",
+        "cited": [
+          "M-0814",
+          "M-0813",
+          "M-0909"
+        ],
+        "question": "Has the client approved Q-3 (SMS reminders, USD 400), which is the condition for doing the WhatsApp template tweak free?",
+        "reason": "The agency promised the WhatsApp template tweak free if the client approves Q-3 (M-0814). The history up to the quote date shows no approval: the client was still considering it (M-0909), and the agency followed up on 2026-10-01 (M-1001). The condition is still pending. The approval in M-1002 is for the listing editing, not Q-3."
+      }
+    ]
+  }
+}

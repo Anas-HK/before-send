@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "line": { "type": "integer" },
+          "recommendation": { "type": "string", "enum": ["CHARGE", "NO_CHARGE", "ASK"] },
+          "cited": { "type": "array", "items": { "type": "string" } },
+          "question": { "type": ["string", "null"] },
+          "reason": { "type": "string" }
+        },
+        "required": ["line", "recommendation", "cited", "question", "reason"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["lines"],
+  "additionalProperties": false
+}
