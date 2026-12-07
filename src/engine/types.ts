@@ -1,0 +1,158 @@
+export type Authority =
+  | "CLIENT_ACCEPTED"
+  | "AGENCY_SENT"
+  | "CLIENT_REQUEST"
+  | "AGENCY_DRAFT"
+  | "INTERNAL";
+
+export const AUTHORITY_RANK: Record<Authority, number> = {
+  CLIENT_ACCEPTED: 5,
+  AGENCY_SENT: 4,
+  CLIENT_REQUEST: 3,
+  AGENCY_DRAFT: 2,
+  INTERNAL: 1,
+};
+
+export type Effect =
+  | "NO_CHARGE"
+  | "INCLUDED"
+  | "EXCLUDED"
+  | "LIMIT"
+  | "PRICED"
+  | "CHARGE_INTENT"
+  | "CLAIM_INCLUDED";
+
+export type ChangeKind = "design_tweak" | "new_feature" | "backend" | "revision";
+
+export interface SourceRef {
+  messageId: string;
+  at: string;
+  channel: string;
+  status: string;
+  speaker: string;
+  side: "client" | "agency";
+  text: string;
+  quoteStart: number;
+  quoteEnd: number;
+}
+
+export interface ConditionRef {
+  id: string;
+  /** Phrased so "Has <label>?" reads naturally: "the client approved Q-3". */
+  label: string;
+  state: "satisfied" | "pending" | "failed";
+  linkId: string;
+}
+
+export interface Ev {
+  commitmentId: string;
+  effect: Effect;
+  authority: Authority;
+  covers: string[];
+  at: string;
+  quote: string;
+  source: SourceRef;
+  links: { about: string; from: string };
+  conditions: ConditionRef[];
+  /** Set when an accepted change dated on or before the check date replaced it. */
+  supersededAt?: string;
+  supersededBy?: string;
+  /** Capabilities an exclusion or limit forbids, e.g. ["write_external"]. */
+  forbids?: string[];
+}
+
+export interface Candidate {
+  deliverableId: string;
+  deliverableName: string;
+  viaAlias: string;
+  linkId: string;
+}
+
+export interface AliasVia {
+  aliasId: string;
+  aliasText: string;
+  linkId: string;
+}
+
+export type Resolution =
+  | { kind: "one"; deliverableId: string; deliverableName: string; via: AliasVia[] }
+  | { kind: "ambiguous"; candidates: Candidate[] }
+  | { kind: "unlinked"; phrase: string; aliasId: string; candidates: Candidate[] }
+  | { kind: "none"; candidates: Candidate[] };
+
+export interface QuoteLineIn {
+  id: string;
+  n: number;
+  text: string;
+  changeKind: ChangeKind;
+  hours: number;
+  touches: string[];
+}
+
+export interface PolicyIn {
+  id: string;
+  text: string;
+  maxHours: number;
+  kinds: string[];
+  linkId: string;
+}
+
+export interface ApprovalIn {
+  id: string;
+  state: "approved" | "pending";
+  amount: number;
+  currency: string;
+  at: string;
+  linkId: string;
+}
+
+export interface EvidenceBundle {
+  line: QuoteLineIn;
+  asOf: string;
+  resolution: Resolution;
+  evidence: Ev[];
+  policies: PolicyIn[];
+  approvals: ApprovalIn[];
+}
+
+export type CommittedVerdict =
+  | "PRICED"
+  | "INCLUDED"
+  | "CONFLICT"
+  | "CONDITIONAL"
+  | "NEW_WORK_AFFIRMED"
+  | "NONE_FOUND";
+
+export type AuthorisedKind =
+  | "NOT_NEEDED"
+  | "POLICY"
+  | "PRICE_APPROVED"
+  | "PRICE_APPROVAL_PENDING"
+  | "OWNER_RULING_NEEDED";
+
+export interface DecisiveLink {
+  id: string;
+  type: string;
+  label: string;
+}
+
+export interface Verdict {
+  lineId: string;
+  n: number;
+  text: string;
+  changeKind: ChangeKind;
+  status: "FOUND" | "CONFLICT" | "UNRESOLVED";
+  recommendation: "CHARGE" | "NO_CHARGE" | "ASK";
+  resolution: Resolution;
+  committed: {
+    verdict: CommittedVerdict;
+    supporting: Ev[];
+    conflicting: Ev[];
+    overridden: Ev[];
+    outOfScope: Ev[];
+  };
+  authorised: { kind: AuthorisedKind; ref?: string };
+  question?: string;
+  rulesFired: string[];
+  decisiveLinks: DecisiveLink[];
+}

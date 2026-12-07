@@ -1,0 +1,27 @@
+{
+  "name": "before-send",
+  "version": "0.1.0",
+  "description": "Check every line of a quote against the client history in a Relate graph before you send it.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "tsx scripts/check.ts",
+    "seed": "tsx scripts/seed.ts",
+    "store-sha": "tsx scripts/store-sha.ts"
+  },
+  "dependencies": {
+    "@relate/relate": "1.5.0",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

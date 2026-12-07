@@ -1,0 +1,114 @@
+// Check a quote: resolve each line, gather its evidence, decide. A what-if
+// runs the same check with one link deleted inside a rolled-back transaction.
+import type { Store } from "../graph/db.ts";
+import { gatherEvidence } from "../graph/gather.ts";
+import { storeSha } from "../graph/dump.ts";
+import { dt, iso } from "../graph/time.ts";
+import { ENGINE_VERSION } from "../paths.ts";
+import { decide } from "./decide.ts";
+import { explainChange, type LinkInfo } from "./explain.ts";
+import { resolveLine } from "./resolve.ts";
+import type { ChangeKind, QuoteLineIn, Resolution, Verdict } from "./types.ts";
+
+export interface QuoteCheck {
+  quoteId: string;
+  title: string;
+  quoteAt: string;
+  asOf: string;
+  storeSha: string;
+  engineVersion: string;
+  verdicts: Verdict[];
+}
+
+export interface WhatIfCheck {
+  link: LinkInfo;
+  before: QuoteCheck;
+  without: QuoteCheck;
+  afterRollback: QuoteCheck;
+  explanations: string[];
+}
+
+function loadQuote(store: Store, quoteId: string) {
+  const rows = store.run(
+    `MATCH (q:Quote {id: $id})-[:HAS_LINE]->(l:QuoteLine)
+     RETURN q.title AS title, q.at AS at, l.id AS id, l.n AS n, l.text AS text,
+            l.changeKind AS changeKind, l.hours AS hours, l.touches AS touches
+     ORDER BY n`,
+    { id: quoteId },
+  );
+  if (rows.length === 0) throw new Error(`No quote "${quoteId}" in this store.`);
+  const lines: QuoteLineIn[] = rows.map((r) => ({
+    id: r.id as string,
+    n: Number(r.n),
+    text: r.text as string,
+    changeKind: r.changeKind as ChangeKind,
+    hours: Number(r.hours),
+    touches: (r.touches as string[] | null) ?? [],
+  }));
+  return { title: rows[0]!.title as string, at: iso(rows[0]!.at), lines };
+}
+
+export function checkLine(store: Store, line: QuoteLineIn, asOf: string): Verdict {
+  const resolution: Resolution = resolveLine(store, line.text, asOf);
+  const gathered =
+    resolution.kind === "one"
+      ? gatherEvidence(store, resolution.deliverableId, asOf)
+      : { evidence: [], policies: [], approvals: [] };
+  return decide({ line, asOf, resolution, ...gathered });
+}
+
+export function checkQuote(
+  store: Store,
+  quoteId: string,
+  opts: { asOf?: string; line?: number } = {},
+): QuoteCheck {
+  const q = loadQuote(store, quoteId);
+  const asOf = opts.asOf ?? q.at;
+  dt(asOf); // validates the format early with a readable message
+  const lines = opts.line === undefined ? q.lines : q.lines.filter((l) => l.n === opts.line);
+  if (lines.length === 0) throw new Error(`Quote ${quoteId} has no line ${opts.line}.`);
+  return {
+    quoteId,
+    title: q.title,
+    quoteAt: q.at,
+    asOf,
+    storeSha: storeSha(store),
+    engineVersion: ENGINE_VERSION,
+    verdicts: lines.map((l) => checkLine(store, l, asOf)),
+  };
+}
+
+export function describeLink(store: Store, linkId: string): LinkInfo {
+  const rows = store.run(
+    `MATCH (a)-[l]->(b) WHERE l.id = $id
+     RETURN type(l) AS type, labels(a) AS al, properties(a) AS ap, labels(b) AS bl, properties(b) AS bp`,
+    { id: linkId },
+  );
+  const r = rows[0];
+  if (!r) throw new Error(`No link with id "${linkId}" in this store.`);
+  const type = r.type as string;
+  const ap = r.ap as Record<string, unknown>;
+  const bp = r.bp as Record<string, unknown>;
+  const name = (p: Record<string, unknown>) =>
+    (p.text as string | undefined) ?? (p.name as string | undefined) ?? (p.quote as string | undefined) ?? (p.id as string);
+  let label: string;
+  if (type === "NAMES") label = `"${ap.text}" names ${bp.name}`;
+  else if (type === "ABOUT") label = `the commitment "${ap.quote}" is about ${bp.name}`;
+  else if (type === "FROM") label = `"${name(ap)}" comes from message ${bp.id}`;
+  else label = `${name(ap)} ${type} ${name(bp)}`;
+  return { id: linkId, type, label };
+}
+
+export function whatIfCheck(
+  store: Store,
+  quoteId: string,
+  linkId: string,
+  opts: { asOf?: string; line?: number } = {},
+): WhatIfCheck {
+  const link = describeLink(store, linkId);
+  const before = checkQuote(store, quoteId, opts);
+  const without = store.whatIf(linkId, () => checkQuote(store, quoteId, opts));
+  const afterRollback = checkQuote(store, quoteId, opts);
+  const explanations = before.verdicts.map((b, i) => explainChange(b, without.verdicts[i]!, link));
+  return { link, before, without, afterRollback, explanations };
+}

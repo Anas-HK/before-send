@@ -1,0 +1,248 @@
+// The decision pipeline. Pure: no store access, every rule recorded in
+// rulesFired. Order (from the design): resolve -> filter (time, applicability,
+// conditions, supersession) -> decision table (first match wins) ->
+// authorisation -> recommendation.
+//
+// The one rule that never bends: CHARGE only for PRICED or NEW_WORK_AFFIRMED,
+// with an approved price, and status FOUND. Missing evidence is never a
+// reason to charge.
+import { day } from "../graph/time.ts";
+import {
+  AUTHORITY_RANK,
+  type AuthorisedKind,
+  type CommittedVerdict,
+  type DecisiveLink,
+  type EvidenceBundle,
+  type Ev,
+  type Verdict,
+} from "./types.ts";
+
+const FREE: ReadonlySet<string> = new Set(["NO_CHARGE", "INCLUDED"]);
+const LIMITING: ReadonlySet<string> = new Set(["EXCLUDED", "LIMIT"]);
+const BINDING: ReadonlySet<string> = new Set(["CLIENT_ACCEPTED", "AGENCY_SENT"]);
+
+function byRankThenDate(a: Ev, b: Ev): number {
+  return AUTHORITY_RANK[b.authority] - AUTHORITY_RANK[a.authority] || b.at.localeCompare(a.at);
+}
+
+function quoted(text: string): string {
+  return `"${text}"`;
+}
+
+export function decide(b: EvidenceBundle): Verdict {
+  const { line, resolution } = b;
+  const rules: string[] = [];
+  const base = {
+    lineId: line.id,
+    n: line.n,
+    text: line.text,
+    changeKind: line.changeKind,
+    resolution,
+  };
+
+  // Step 1: the line must resolve to exactly one deliverable.
+  if (resolution.kind !== "one") {
+    let question: string;
+    const names = resolution.candidates.map((c) => c.deliverableName);
+    if (resolution.kind === "unlinked") {
+      rules.push("R1-unlinked-name");
+      question = names[0]
+        ? `Is ${quoted(resolution.phrase)} the same item as ${names[0]}?`
+        : `Which deliverable is ${quoted(resolution.phrase)}?`;
+    } else if (resolution.kind === "ambiguous") {
+      rules.push("R1-ambiguous");
+      question = `Does ${quoted(line.text)} mean ${names.join(" or ")}?`;
+    } else {
+      rules.push("R1-no-match");
+      question = names.length
+        ? `Which deliverable does ${quoted(line.text)} refer to? Closest: ${names.join(", ")}.`
+        : `Which deliverable does ${quoted(line.text)} refer to? Nothing in the project history names it.`;
+    }
+    return {
+      ...base,
+      status: "UNRESOLVED",
+      recommendation: "ASK",
+      committed: { verdict: "NONE_FOUND", supporting: [], conflicting: [], overridden: [], outOfScope: [] },
+      authorised: { kind: "OWNER_RULING_NEEDED" },
+      question,
+      rulesFired: rules,
+      decisiveLinks: resolution.candidates.map((c) => ({
+        id: c.linkId,
+        type: "NAMES",
+        label: `${quoted(c.viaAlias)} names ${c.deliverableName}`,
+      })),
+    };
+  }
+  rules.push("R1-resolved");
+
+  // Step 2: filters, in order, before any ranking.
+  let ev = b.evidence.filter((e) => e.at <= b.asOf);
+  if (ev.length < b.evidence.length) rules.push("F1-time");
+
+  const outOfScope = ev.filter((e) => !e.covers.includes(line.changeKind));
+  ev = ev.filter((e) => e.covers.includes(line.changeKind));
+  if (outOfScope.length) rules.push("F2-applicability");
+
+  const failed = ev.filter((e) => e.conditions.some((c) => c.state === "failed"));
+  ev = ev.filter((e) => !failed.includes(e));
+  if (failed.length) rules.push("F3-condition-failed");
+  const conditional = ev.filter((e) => e.conditions.some((c) => c.state === "pending"));
+
+  const superseded = ev.filter((e) => e.supersededAt !== undefined && e.supersededAt <= b.asOf);
+  ev = ev.filter((e) => !superseded.includes(e));
+  if (superseded.length) rules.push("F4-superseded");
+
+  const unconditional = ev.filter((e) => !conditional.includes(e));
+  const binding = unconditional.filter((e) => BINDING.has(e.authority));
+  const freeBinding = binding.filter((e) => FREE.has(e.effect)).sort(byRankThenDate);
+  const pricedAccepted = binding
+    .filter((e) => e.effect === "PRICED" && e.authority === "CLIENT_ACCEPTED")
+    .sort(byRankThenDate);
+  const limitAccepted = binding
+    .filter((e) => LIMITING.has(e.effect) && e.authority === "CLIENT_ACCEPTED")
+    .sort(byRankThenDate);
+  const chargeBinding = binding.filter((e) => e.effect === "PRICED" || e.effect === "CHARGE_INTENT");
+
+  // Step 3: decision table, first match wins.
+  let verdict: CommittedVerdict;
+  let status: Verdict["status"];
+  let supporting: Ev[] = [];
+  let conflicting: Ev[] = [];
+  let overridden: Ev[] = [];
+  let question: string | undefined;
+
+  const crosses = (e: Ev) => (e.forbids ?? []).some((cap) => line.touches.includes(cap));
+
+  if (pricedAccepted.length) {
+    rules.push("T1-accepted-priced");
+    verdict = "PRICED";
+    status = "FOUND";
+    supporting = pricedAccepted;
+    overridden = ev.filter((e) => !pricedAccepted.includes(e) && e.authority !== "CLIENT_ACCEPTED");
+  } else if (freeBinding.length && limitAccepted.some(crosses)) {
+    rules.push("T3-free-vs-accepted-limit");
+    verdict = "CONFLICT";
+    status = "CONFLICT";
+    supporting = freeBinding;
+    conflicting = limitAccepted.filter(crosses);
+    question = `The sent promise ${quoted(freeBinding[0]!.quote)} and the accepted clause ${quoted(
+      conflicting[0]!.quote,
+    )} disagree. Which one stands?`;
+  } else if (
+    freeBinding.length &&
+    chargeBinding.some((c) => freeBinding.some((f) => f.authority === c.authority))
+  ) {
+    rules.push("T4-same-rank-opposite");
+    verdict = "CONFLICT";
+    status = "CONFLICT";
+    supporting = freeBinding;
+    conflicting = chargeBinding;
+    question = `Two ${freeBinding[0]!.authority === "CLIENT_ACCEPTED" ? "accepted" : "sent"} messages disagree about this item. Which one stands?`;
+  } else if (freeBinding.length) {
+    rules.push("T2-binding-free");
+    verdict = "INCLUDED";
+    status = "FOUND";
+    supporting = freeBinding;
+    overridden = ev.filter(
+      (e) => !freeBinding.includes(e) && AUTHORITY_RANK[e.authority] < AUTHORITY_RANK[freeBinding[0]!.authority],
+    );
+  } else if (conditional.some((e) => FREE.has(e.effect) && BINDING.has(e.authority))) {
+    rules.push("T5-conditional");
+    verdict = "CONDITIONAL";
+    status = "UNRESOLVED";
+    supporting = conditional.filter((e) => FREE.has(e.effect));
+    const pending = supporting[0]!.conditions.find((c) => c.state === "pending")!;
+    question = `Has ${pending.label}?`;
+  } else if (limitAccepted.some(crosses)) {
+    rules.push("T6-crosses-accepted-limit");
+    verdict = "NEW_WORK_AFFIRMED";
+    status = "FOUND";
+    supporting = limitAccepted.filter(crosses);
+  } else if (ev.length) {
+    rules.push("T8-no-binding-evidence");
+    verdict = "NONE_FOUND";
+    status = "UNRESOLVED";
+    overridden = ev;
+  } else {
+    rules.push("T9-nothing");
+    verdict = "NONE_FOUND";
+    status = "UNRESOLVED";
+  }
+
+  // Step 4: authorisation, only for new work or nothing found.
+  let authorised: { kind: AuthorisedKind; ref?: string } = { kind: "NOT_NEEDED" };
+  if (verdict === "PRICED" || verdict === "NEW_WORK_AFFIRMED" || verdict === "NONE_FOUND") {
+    const policy = b.policies.find((p) => p.kinds.includes(line.changeKind) && line.hours <= p.maxHours);
+    const approved = b.approvals.find((a) => a.state === "approved" && a.at <= b.asOf);
+    const pending = b.approvals.find((a) => a.state === "pending" || a.at > b.asOf);
+    if (verdict === "NONE_FOUND" && policy) {
+      rules.push("A1-policy");
+      authorised = { kind: "POLICY", ref: policy.id };
+      status = "FOUND";
+    } else if (verdict === "PRICED") {
+      // The client accepted a priced change order: that acceptance is the price approval.
+      rules.push("A2-price-approved");
+      authorised = { kind: "PRICE_APPROVED", ref: supporting[0]!.commitmentId };
+    } else if (approved) {
+      rules.push("A2-price-approved");
+      authorised = { kind: "PRICE_APPROVED", ref: approved.id };
+    } else if (pending) {
+      rules.push("A3-price-pending");
+      authorised = { kind: "PRICE_APPROVAL_PENDING", ref: pending.id };
+    } else {
+      rules.push("A4-owner-ruling");
+      authorised = { kind: "OWNER_RULING_NEEDED" };
+    }
+  }
+
+  // Recommendation.
+  let recommendation: Verdict["recommendation"] = "ASK";
+  if (
+    (verdict === "PRICED" || verdict === "NEW_WORK_AFFIRMED") &&
+    authorised.kind === "PRICE_APPROVED" &&
+    status === "FOUND"
+  ) {
+    recommendation = "CHARGE";
+  } else if ((verdict === "INCLUDED" && status === "FOUND") || authorised.kind === "POLICY") {
+    recommendation = "NO_CHARGE";
+  }
+
+  if (recommendation === "ASK" && !question) {
+    if (verdict === "NEW_WORK_AFFIRMED" && authorised.kind === "PRICE_APPROVAL_PENDING") {
+      question = `This is new work. Has the client approved the price for ${quoted(line.text)}?`;
+    } else if (verdict === "NEW_WORK_AFFIRMED") {
+      question = `This is new work with no approved price. Quote it to the client first?`;
+    } else {
+      question = `Nothing the agency sent or the client accepted covers ${quoted(
+        line.text,
+      )}. Charge it, include it, or ask the client?`;
+    }
+  }
+
+  const decisiveLinks: DecisiveLink[] = [
+    ...resolution.via.map((v) => ({
+      id: v.linkId,
+      type: "NAMES",
+      label: `${quoted(v.aliasText)} names ${resolution.deliverableName}`,
+    })),
+    ...[...supporting, ...conflicting].flatMap((e) => [
+      {
+        id: e.links.about,
+        type: "ABOUT",
+        label: `the ${day(e.at)} message ${quoted(e.quote)} is about ${resolution.deliverableName}`,
+      },
+      ...e.conditions.map((c) => ({ id: c.linkId, type: "REQUIRES", label: `it requires: ${c.label}` })),
+    ]),
+  ];
+
+  return {
+    ...base,
+    status,
+    recommendation,
+    committed: { verdict, supporting, conflicting, overridden, outOfScope },
+    authorised,
+    ...(question ? { question } : {}),
+    rulesFired: rules,
+    decisiveLinks,
+  };
+}

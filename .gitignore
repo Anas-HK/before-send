@@ -1,0 +1,12 @@
+node_modules/
+data/demo-store/
+.tmp/
+.env
+.env.*
+*.local
+.private/
+.playwright-mcp/
+test-results/
+playwright-report/
+coverage/
+*.log

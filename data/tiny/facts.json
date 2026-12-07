@@ -1,0 +1,45 @@
+{
+  "parties": [
+    { "id": "P-MARA", "name": "Mara Quinn", "side": "client", "org": "Brightsmile Dental" },
+    { "id": "P-SAM", "name": "Sam Ortiz", "side": "agency", "org": "Northlane Studio" }
+  ],
+  "deliverables": [
+    { "id": "D-DASH", "name": "Clinic dashboard" }
+  ],
+  "aliases": [
+    { "id": "A-DASH-CLINIC", "text": "Clinic dashboard", "deliverable": "D-DASH", "validFrom": "2026-06-03T09:12:00Z", "source": "M-0603", "link": "NAMES-clinic-dashboard" },
+    { "id": "A-DASH-P19", "text": "Proposal 19", "deliverable": "D-DASH", "validFrom": "2026-06-03T09:12:00Z", "source": "M-0603", "link": "NAMES-proposal-19" },
+    { "id": "A-DASH-V4", "text": "Design v4", "deliverable": "D-DASH", "validFrom": "2026-07-10T11:05:00Z", "source": "M-0710", "link": "NAMES-design-v4" },
+    { "id": "A-DASH-NEW", "text": "new dashboard", "deliverable": "D-DASH", "validFrom": "2026-09-20T08:31:00Z", "source": "M-0920", "link": "NAMES-new-dashboard" }
+  ],
+  "commitments": [
+    {
+      "id": "C-DASH-FREE",
+      "deliverable": "D-DASH",
+      "effect": "NO_CHARGE",
+      "covers": ["design_tweak"],
+      "source": "M-0712",
+      "quote": "tweaks to the final design are on us",
+      "conditions": []
+    },
+    {
+      "id": "C-DASH-QUOTE-IT",
+      "deliverable": "D-DASH",
+      "effect": "CHARGE_INTENT",
+      "covers": ["design_tweak", "new_feature"],
+      "source": "M-0922",
+      "quote": "quote the new dashboard changes",
+      "conditions": []
+    }
+  ],
+  "quotes": [
+    {
+      "id": "Q-DEMO",
+      "at": "2026-10-05T10:00:00Z",
+      "title": "October changes for Brightsmile Dental",
+      "lines": [
+        { "id": "Q-DEMO-1", "n": 1, "text": "Apply the new dashboard design", "changeKind": "design_tweak", "hours": 6 }
+      ]
+    }
+  ]
+}
