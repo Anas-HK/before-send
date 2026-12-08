@@ -43,6 +43,9 @@ export function ApprovalLetter({ v }: { v: Verdict }) {
   );
 }
 
+const money = (p: { currency: string; amount: number }) =>
+  p.currency ? `${p.currency} ${p.amount}` : `${p.amount} (no currency given)`;
+
 /** An approval for the same item that does not fit the line: shown so the reader can compare, never used to charge. */
 export function MisfitLetter({ v }: { v: Verdict }) {
   const m = v.authorised.misfit;
@@ -61,9 +64,9 @@ export function MisfitLetter({ v }: { v: Verdict }) {
         {m.kind === "used"
           ? `This approval already covers line ${m.usedBy} of this quote; one approval pays once.`
           : m.kind === "price" && m.stated
-            ? `This line says ${m.stated.currency} ${m.stated.amount}; the client approved ${a.currency} ${a.amount}.`
+            ? `This line says ${money(m.stated)}; the client approved ${a.currency} ${a.amount}.`
             : m.kind === "prices" && m.prices
-              ? `This line states more than one price (${m.prices.map((p) => `${p.currency} ${p.amount}`).join(", ")}); the client approved ${a.currency} ${a.amount}.`
+              ? `This line states more than one price (${m.prices.map(money).join(", ")}); the client approved ${a.currency} ${a.amount}.`
               : m.kind === "recurring" && m.terms
                 ? `This line charges it "${m.terms}"; the client approved ${a.currency} ${a.amount}, with no such terms.`
                 : `This approval is for "${a.work}", not for this line's work.`}

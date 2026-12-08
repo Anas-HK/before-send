@@ -110,3 +110,44 @@ describe("pieces of work in one line", () => {
     }
   });
 });
+
+describe("second audit of 8 Dec: any amount or term the checker cannot pin to the approved price is a question", () => {
+  const approval = { work: "listing editing", amount: 250, currency: "USD" };
+  const base = "Publish edits to the Google listing";
+  for (const tail of [
+    " for 2500 USD",
+    " for 2500 CAD",
+    " for 2500",
+    " for 250",
+    " for 2500 dollars",
+    " for 250 Canadian dollars",
+    " for $250k",
+    " for USD 250-500",
+    " for USD 250 to 500",
+    " for USD 250 per visit",
+    " for USD 250 twice",
+    " for USD 250 x2",
+    " for USD 250 (plus tax)",
+    " and delete the Google listing",
+  ]) {
+    it(`"${base}${tail}" does not fit the USD 250 approval`, () => {
+      expect(approvalMisfit(base + tail, approval)).not.toBeNull();
+    });
+  }
+  it("numbers that count something else, and the approved price written plainly, still fit", () => {
+    for (const tail of ["", " for USD 250", " for $250", " for 250 USD", " for 250 dollars", ", 6 hours", " on 3 listings", " v2 for USD 250", " by 12 Oct"]) {
+      expect(approvalMisfit(base + tail, approval)).toBeNull();
+    }
+  });
+  it("a currency written after the amount is read, even after a lowercase word", () => {
+    expect(statedPrices("for 2500 USD")).toEqual([{ currency: "USD", amount: 2500 }]);
+    expect(statedPrices("for 2500 CAD")).toEqual([{ currency: "CAD", amount: 2500 }]);
+  });
+  it("'including' adds a piece of work, whatever follows it", () => {
+    expect(splitTasks("Adjust Design v4 spacing including a new booking system")).toEqual([
+      "Adjust Design v4 spacing",
+      "a new booking system",
+    ]);
+    expect(splitTasks("Adjust Design v4 spacing, including a new booking system")).toHaveLength(2);
+  });
+});

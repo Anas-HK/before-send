@@ -162,3 +162,23 @@ describe("audit of 8 Dec: no confident answer for more than the evidence covers"
     expect(v.recommendation).toBe("NO_CHARGE");
   });
 });
+
+describe("second audit of 8 Dec", () => {
+  const first = (text: string) =>
+    checkLines(store, [{ id: "X1", n: 1, text, changeKind: "new_feature", hours: 1, touches: ["write_external"] }], "2026-10-05T09:00:00Z")[0]!;
+  for (const text of [
+    "Publish edits to the Google listing for 2500 USD",
+    "Publish edits to the Google listing for 2500 CAD",
+    "Publish edits to the Google listing for USD 250 per visit",
+    "Publish edits to the Google listing and delete the Google listing",
+  ]) {
+    it(`"${text}" is ASK with the approval available`, () => {
+      expect(first(text).recommendation).toBe("ASK");
+    });
+  }
+  it("'including a new booking system' is not covered by the July design promise: ASK", () => {
+    const v = check("Adjust Design v4 spacing including a new booking system", "design_tweak");
+    expect(v.recommendation).toBe("ASK");
+    expect(v.resolution.kind).toBe("several");
+  });
+});

@@ -5,7 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Store } from "../graph/store.ts";
 import { asOfInput, dt, iso } from "../graph/time.ts";
-import { buildFtQuery } from "../engine/text.ts";
+import { buildFtQuery, formatMoney } from "../engine/text.ts";
 import { checkCustomLine, checkQuote, whatIfCheck } from "../engine/check.ts";
 import { evidenceGraph } from "../engine/evidence-graph.ts";
 import { whereItStands } from "../engine/thread.ts";
@@ -63,9 +63,9 @@ function summary(v: Verdict) {
             v.authorised.misfit.kind === "used"
               ? `the approval already covers line ${v.authorised.misfit.usedBy} of this quote`
               : v.authorised.misfit.kind === "price"
-                ? `the line states ${v.authorised.misfit.stated?.currency} ${v.authorised.misfit.stated?.amount}; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
+                ? `the line states ${v.authorised.misfit.stated ? formatMoney(v.authorised.misfit.stated) : "another price"}; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
                 : v.authorised.misfit.kind === "prices"
-                  ? `the line states more than one price (${(v.authorised.misfit.prices ?? []).map((p) => `${p.currency} ${p.amount}`).join(", ")}); the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
+                  ? `the line states more than one price (${(v.authorised.misfit.prices ?? []).map(formatMoney).join(", ")}); the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
                   : v.authorised.misfit.kind === "recurring"
                     ? `the line charges it "${v.authorised.misfit.terms}"; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount} with no such terms`
                     : `the approval is for "${v.authorised.misfit.approval.work}", not this line's work`,

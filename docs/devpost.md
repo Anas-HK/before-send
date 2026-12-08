@@ -49,9 +49,11 @@ commitment about that item, to the message or clause each was quoted from, and a
 - CHARGE or NO CHARGE, with the exact sentence that decides it, or
 - ASK, with one question that would settle the line.
 
-Missing evidence is never a reason to charge. Every CHARGE stands on something the client accepted
-and a price approval that fits the line: the work the client named, at exactly the approved price,
-used once.
+Missing evidence is never a reason to charge. A CHARGE needs something the client accepted and a
+price approval the checker matches to the line: the work the client named, the approved price, used
+once. The checker compares each line with the recorded approval using word and price rules. It flags
+the mismatches shown in the demo. Unusual price formats and lines combining several tasks can still
+be misclassified.
 
 The demo is a fictional project: a small studio (Northlane Studio) about to send its October quote
 to a dental clinic (Brightsmile Dental), with 88 messages from June to October. The quote has three
@@ -71,13 +73,14 @@ What a judge can do on the page:
 
 - Click a line to see the deciding sentence highlighted in the original message or clause, what it
   outranked and why, and the graph path from the line to that evidence.
-- Remove any one link the answer depends on and watch the whole quote re-checked: line 1 turns to
-  ASK without the "new dashboard" name link, with a sentence saying why. Restore puts it back.
+- Choose a listed evidence link to remove and watch the whole quote re-checked: line 1 turns to ASK
+  without the "new dashboard" name link, with a sentence saying why. Restore puts it back.
 - Replay the project: pick a moment on the timeline and the quote is checked with only what had
   been said by then (on 14 Aug, line 1 is ASK: the name "new dashboard" was not in use yet).
 - Try a line of your own. "Spacing fixes on the Design v4 screens" reaches the July promise through
   another name. "Online booking page" names nothing, so the checker asks. Other work on the listing,
-  another price, or a second line on the same approval all get ASK, never CHARGE. A line that
+  another price, or a second line on the same approval get ASK, with the approval shown for
+  comparison. A line that
   bundles two pieces of work ("Adjust Design v4 spacing and build a new booking system") gets ASK,
   asking to split it.
 
@@ -159,8 +162,9 @@ LIMITS, STATED PLAINLY
   is no blind test set.
 - The facts behind each message (which item it is about, what it promises) are entered and
   confirmed by hand in data/story/facts.json; this version has no form for confirming new messages.
-- Matching an approval's work and splitting a line into pieces of work are word rules. When they
-  get it wrong, the answer is ASK, never a charge.
+- Matching an approval's work and price, and splitting a line into pieces of work, are word and
+  price rules. They flag the mismatches shown in the demo, but unusual price formats and lines
+  combining several tasks can still be misclassified, in either direction.
 - The agent comparison is one agent on three lines, three runs per arm.
 
 
@@ -187,7 +191,8 @@ AI TOOLS USED
 
 - Nothing a judge needs to run uses AI or a key: the checker is deterministic code over the graph.
 - The code was written with Claude Code. The ordinary messages of the fictional story were written
-  with Claude. All people and companies in the data are fictional.
+  with Claude. Codex was used for independent code review and regression testing. All people and
+  companies in the data are fictional.
 - The optional agent comparison re-run (npm run eval:run) calls Claude Code with the model
   claude-sonnet-5-5 from Anthropic. A judge logs in with claude auth login, or sets
   ANTHROPIC_API_KEY and passes --allow-api-key. The saved runs are in eval/runs, and npm run

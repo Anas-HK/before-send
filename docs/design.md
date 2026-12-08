@@ -82,12 +82,14 @@ Then authorisation, only for new work or nothing found: a standing policy that c
 (small design tweaks under a time limit, for example), an approved price that fits the line, an
 approval for the same item that does not fit it (A5), a pending price, or an owner ruling.
 
-An approval fits a line when every word of the approved work appears in the line in some form
-("listing editing" fits "publish edits to the Google listing"); if the line states a price, it
-states exactly one, in the approved currency and amount (a price counts when it is written with a
-currency, including codes such as CAD that the checker has no symbol for); the line does not make
-the price recur ("per month", "monthly", "/mo"); and no earlier line of the same quote already
-charges against it (one approval pays once). A priced change the client accepted goes through the
+An approval fits a line when every word of the approved work appears in every piece of work on the
+line, in some form ("listing editing" fits "publish edits to the Google listing", but not "publish
+edits to the Google listing and delete the Google listing"); if the line states any amount, it
+states exactly one, with the approved currency and amount (an amount with no currency, another
+currency such as "2500 CAD", "$250k" or a range all fail; numbers that count something else, such
+as "6 hours" or "3 listings", are not amounts); the line adds no terms ("per month", "per visit",
+"twice", "plus tax"); and no earlier line of the same quote already charges against it (one
+approval pays once). These are word and price rules: an unusual format can still be misread. A priced change the client accepted goes through the
 same check: it is charged only with a price approval that fits, never on the change order alone. An approval that does not fit is never used to charge: the answer is ASK,
 the question names the approval, and the page shows it for comparison ("Permanently delete the
 Google listing" against "listing editing"; "for USD 2500" against USD 250).

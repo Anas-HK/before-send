@@ -8,7 +8,7 @@
 // the price the client approved), and status FOUND. Missing evidence is never
 // a reason to charge.
 import { day } from "../graph/time.ts";
-import { approvalMisfit } from "./text.ts";
+import { approvalMisfit, formatMoney } from "./text.ts";
 import {
   AUTHORITY_RANK,
   type ApprovalMisfit,
@@ -274,7 +274,7 @@ export function decide(b: EvidenceBundle): Verdict {
     if (newWork && misfit) {
       const a = misfit.approval;
       const approvedFor = `The client approved ${a.currency} ${a.amount} for ${quoted(a.work)}${a.messageId ? ` (${a.messageId})` : ""}`;
-      const money = (p: { currency: string; amount: number }) => `${p.currency} ${p.amount}`;
+      const money = formatMoney;
       question =
         misfit.kind === "used"
           ? `The client's ${a.currency} ${a.amount} approval for ${quoted(a.work)}${a.messageId ? ` (${a.messageId})` : ""} already covers line ${misfit.usedBy} of this quote. Is this more work the client must approve?`

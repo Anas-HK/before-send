@@ -40,9 +40,10 @@ with one question that would settle the line. Missing evidence is never a reason
 in every run, and cited the deciding messages (see [Agent comparison](#agent-comparison)). What
 before-send adds is different in kind. Its answer is worked out from facts in a graph by fixed rules,
 so you can see which facts each answer stands on and test what happens without any one of them (the
-what-if). Every CHARGE stands on something the client accepted and a price approval that fits the
-line: the work the client named, at exactly the approved price, used once. A property test checks
-that over 2,000 random cases. On the demo store, removing any one of the 42 links behind the three
+what-if). A CHARGE needs something the client accepted and a price approval the checker matches to
+the line: the work the client named, the approved price, used once. A property test checks that over
+2,000 random cases. The matching itself uses word and price rules, which catch the mismatches shown
+in the demo but can still misread unusual wording ([Limits](#limits)). On the demo store, removing any one of the 42 links behind the three
 answers never produced a new confident answer, only ASK, and a test checks that no other fact in
 the store changes an answer ([What depended on the graph](#what-depended-on-the-graph)). The
 quote can be checked as of any day in the project (in the browser, at any of the moments marked on the timeline).
@@ -321,7 +322,8 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
   `claude auth login`. To use an Anthropic API key instead, set `ANTHROPIC_API_KEY` and pass
   `--allow-api-key` (the runner refuses a key otherwise, so nobody is billed by accident).
 - **Building it:** the code was written with Claude Code. The ordinary messages of the story were
-  written with Claude. All people and companies in the data are fictional.
+  written with Claude. Codex was used for independent code review and regression testing. All
+  people and companies in the data are fictional.
 
 ## Third-party tools
 
@@ -366,11 +368,16 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 - A price approval counts only for the work the client named ("listing editing") and, when a line
   states a price, only for the approved price. Matching the work is a word check (every word of the
   approved work must appear in the line, in any form), so a line that describes the same work in
-  quite different words gets ASK, never CHARGE. A price counts when it is written with a currency;
-  a line with another currency, more than one price, or recurring terms ("per month") gets ASK.
+  quite different words gets ASK. An amount fits only when the line states exactly the approved
+  price with its currency: another currency, an amount with no currency, more than one amount, or
+  terms such as "per month", "per visit", "twice" or "plus tax" give ASK. These are word and price
+  rules: an unusual price format or a line that combines several tasks can still be misread, in
+  either direction.
 - Splitting a line into pieces of work is a word rule too: a verb such as "build" or "add" after
-  "and", "plus", "then", ";" or a comma starts a second piece. A line it splits that is really one
-  piece of work gets ASK, never a charge.
+  "and", "plus", "then", ";" or a comma starts a second piece, and so does whatever follows
+  "including" or "along with". A line it splits that is really one piece of work gets ASK. It can
+  miss a second piece written as a bare noun after "and" ("... and the booking system"), and then
+  checks the line as one.
 - The server answers only requests addressed to `127.0.0.1` or `localhost`, and Reset needs a
   header the page sends, so another website open in the same browser cannot drive it.
 

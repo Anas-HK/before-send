@@ -134,13 +134,19 @@ function startsTask(piece: string): boolean {
   if (TASK_VERBS.has(first)) return true;
   return NOUN_OR_VERB.has(first) && second !== undefined && OBJECT_START.has(second);
 }
-const JOINER = /\s*;\s*|\s+\+\s+|\s+&\s+|,\s+|\s+(?:and|plus|then|as well as)\s+/i;
+const JOINER =
+  /\s*;\s*|\s+\+\s+|\s+&\s+|,\s+|\s+(?:and|plus|then|as well as|including|incl\.|along with|together with|in addition to|alongside)\s+/i;
+// Joiners that always add a further piece of work, whatever word follows.
+const ADDING_JOINER = /^\s*(?:including|incl\.|along with|together with|in addition to|alongside)\s+$/i;
+const ADDING = /^(?:including|incl\.|along with|together with|in addition to|alongside)\s+/i;
 
 /**
  * The separate pieces of work in a line. "Adjust Design v4 spacing and build
  * a new booking system" is two tasks; "Adjust spacing and alignment on Design
- * v4" is one. A word-level rule, not an understanding of the sentence: when
- * it splits a line that is really one task, the answer is ASK, never a charge.
+ * v4" is one; "... including a new booking system" adds a piece. A word-level
+ * rule, not an understanding of the sentence: when it splits a line that is
+ * really one task, the answer is ASK; it can also miss a second task written
+ * as a bare noun after "and" ("... and the booking system").
  */
 export function splitTasks(text: string): string[] {
   const tasks: string[] = [];
@@ -148,8 +154,12 @@ export function splitTasks(text: string): string[] {
   let joiner = "";
   while (rest) {
     const m = JOINER.exec(rest);
-    const piece = (m ? rest.slice(0, m.index) : rest).trim();
-    if (piece && tasks.length > 0 && !startsTask(piece)) {
+    let piece = (m ? rest.slice(0, m.index) : rest).trim();
+    // "including X", "along with X": X is a further piece of work, verb or not.
+    const added = ADDING.exec(piece);
+    const strong = ADDING_JOINER.test(joiner) || added !== null;
+    if (added) piece = piece.slice(added[0].length).trim();
+    if (piece && tasks.length > 0 && !strong && !startsTask(piece)) {
       tasks[tasks.length - 1] += `${joiner}${piece}`;
     } else if (piece) {
       tasks.push(piece);
@@ -162,12 +172,27 @@ export function splitTasks(text: string): string[] {
 
 const CURRENCY: Record<string, string> = { $: "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR" };
 const KNOWN_CODES = new Set(["USD", "EUR", "GBP"]);
-const AMOUNT = String.raw`(\d[\d,]*(?:\.\d+)?)`;
-// A three-letter code before or after an amount, or a currency symbol before it.
-const PRICES = new RegExp(
-  String.raw`\b([A-Za-z]{3})\s*${AMOUNT}|${AMOUNT}\s*([A-Za-z]{3})\b|([$€£¥₹])\s*${AMOUNT}`,
-  "g",
-);
+// Every amount in the line; its currency is looked for on both sides of it.
+const AMOUNTS = /\d[\d,]*(?:\.\d+)?/g;
+const SYMBOL_BEFORE = /([$€£¥₹])\s*$/;
+const CODE_BEFORE = /(?:^|[^A-Za-z])([A-Za-z]{3})\s*$/;
+const CODE_AFTER = /^\s*([A-Za-z]{3})(?![A-Za-z])/;
+// "2500 dollars", "250 Canadian dollars", "40 pounds".
+const WORD_AFTER = /^\s*(?:(canadian|australian|singapore|hong kong|new zealand|us)\s+)?(dollars?|bucks?|euros?|pounds?|rupees?)\b/i;
+const WORD_CURRENCY: Record<string, string> = { dollar: "USD", buck: "USD", euro: "EUR", pound: "GBP", rupee: "INR" };
+const NATIONAL: Record<string, string> = { canadian: "CAD", australian: "AUD", singapore: "SGD", "hong kong": "HKD", "new zealand": "NZD", us: "USD" };
+// "250k", "2.5m": thousands and millions.
+const SCALE_AFTER = /^([kKmM])(?![A-Za-z])/;
+// What a number counts when it is not money: "6 hours", "3 listings", "12 Oct".
+const UNIT_AFTER =
+  /^\s*(?:hours?|hrs?|h|minutes?|mins?|days?|weeks?|months?|years?|screens?|pages?|listings?|locations?|items?|users?|staff|people|edits?|posts?|photos?|images?|sections?|rounds?|revisions?|languages?|%|percent|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\b/i;
+// A year after a date word ("in 2026", "12 Oct 2026") is not money.
+const YEAR_CONTEXT = /(?:\b(?:in|by|since|until|from|of)|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*)\s*$/i;
+
+/** USD, EUR or GBP in any case, or any other three-letter code in capitals (CAD, AUD). */
+function isCurrencyCode(code: string): boolean {
+  return KNOWN_CODES.has(code.toUpperCase()) || (code === code.toUpperCase() && code !== code.toLowerCase());
+}
 
 export interface Price {
   currency: string;
@@ -175,25 +200,49 @@ export interface Price {
 }
 
 /**
- * Every price written in the line: "USD 2500", "$250", "250 EUR", and any
- * other currency in capitals ("CAD 2500"). Hours are not a price, and a
- * lowercase word before a number ("for 250") is not a currency.
+ * Every amount of money the line may state: "USD 2500", "$250", "250 EUR",
+ * "for 2500 USD", "CAD 2500", "2500 dollars", "$250k". A number that counts
+ * something else ("6 hours", "3 listings", "12 Oct", "in 2026") or is part of
+ * a name or an id ("v4", "M-1002", "Q-3") is not money. Any other number is
+ * an amount whose currency the line does not say (currency ""): the checker
+ * cannot tell it is the approved price, so it never fits an approval.
  */
 export function statedPrices(text: string): Price[] {
   const out: Price[] = [];
-  for (const m of text.matchAll(PRICES)) {
-    const [, codeA, amountA, amountB, codeB, symbol, amountC] = m;
-    const code = codeA ?? codeB;
-    let currency: string;
-    if (code) {
-      if (!KNOWN_CODES.has(code.toUpperCase()) && code !== code.toUpperCase()) continue;
-      currency = code.toUpperCase();
-    } else {
-      currency = CURRENCY[symbol!]!;
+  for (const m of text.matchAll(AMOUNTS)) {
+    const start = m.index!;
+    const end = start + m[0].length;
+    const head = text.slice(0, start);
+    // Part of a word or an id: "v4", "x2", "M-1002", "Q-3" (but "USD2500" and "250-500" are amounts).
+    if (/[A-Za-z]$/.test(head) && !/(?:^|[^A-Za-z])[A-Za-z]{3}$/.test(head)) continue;
+    if (/[A-Za-z]-$/.test(head)) continue;
+    const before = text.slice(Math.max(0, start - 8), start);
+    const tail = text.slice(end);
+    const scale = SCALE_AFTER.exec(tail);
+    const after = scale ? tail.slice(1) : tail;
+    const symbol = SYMBOL_BEFORE.exec(before)?.[1];
+    const code = [CODE_BEFORE.exec(before)?.[1], CODE_AFTER.exec(after.slice(0, 8))?.[1]].find(
+      (c) => c !== undefined && isCurrencyCode(c),
+    );
+    const word = WORD_AFTER.exec(after);
+    let currency = symbol ? CURRENCY[symbol]! : code?.toUpperCase();
+    if (!currency && word) {
+      currency = word[1] ? NATIONAL[word[1].toLowerCase()]! : WORD_CURRENCY[word[2]!.toLowerCase().replace(/s$/, "")]!;
     }
-    out.push({ currency, amount: Number((amountA ?? amountB ?? amountC)!.replace(/,/g, "")) });
+    if (!currency) {
+      if (UNIT_AFTER.test(after)) continue;
+      if (/^(?:19|20)\d\d$/.test(m[0]) && YEAR_CONTEXT.test(head)) continue;
+      currency = "";
+    }
+    const factor = scale ? (scale[1]!.toLowerCase() === "k" ? 1_000 : 1_000_000) : 1;
+    out.push({ currency, amount: Number(m[0].replace(/,/g, "")) * factor });
   }
   return out;
+}
+
+/** "USD 2500", or "2500 (no currency given)". */
+export function formatMoney(p: Price): string {
+  return p.currency ? `${p.currency} ${p.amount}` : `${p.amount} (no currency given)`;
 }
 
 /** The first price written in the line, or null. */
@@ -201,10 +250,13 @@ export function statedPrice(text: string): Price | null {
   return statedPrices(text)[0] ?? null;
 }
 
+// "per visit", "each edit", "every month", "a month", "monthly", "250/mo": the
+// price is charged per something, not once. ("per the brief" is not a unit.)
+// Also terms that change what the client pays: "twice", "x2", "plus tax".
 const RECURRING =
-  /\b(?:per|a|an|each|every)\s+(?:hour|day|week|month|quarter|year)s?\b|\b(?:hourly|daily|weekly|monthly|quarterly|yearly|annually|annual)\b|\/\s*(?:h|hr|hour|day|wk|week|mo|month|qtr|quarter|yr|year)\b/i;
+  /\b(?:per|each|every)\s+(?!(?:the|a|an|our|your|their|its|this|that)\b)[A-Za-z]+|\b(?:a|an)\s+(?:hour|day|week|month|quarter|year)\b|\b(?:hourly|daily|weekly|monthly|quarterly|yearly|annually|annual)\b|\d\s*\/\s*[A-Za-z]+|\b(?:twice|thrice|times)\b|\bx\s*\d+\b|\b\d+\s*x\b|(?:\bplus|\+)\s+(?:tax|vat|gst|fees?|expenses)\b|\bexcl(?:uding|\.)?\s+(?:tax|vat|gst)\b/i;
 
-/** Words that make a price recur ("per month", "monthly", "/mo"), or null. */
+/** Words that make a price recur, multiply or grow ("per month", "per visit", "monthly", "twice", "plus tax"), or null. */
 export function recurringTerms(text: string): string | null {
   return RECURRING.exec(text)?.[0] ?? null;
 }
@@ -225,7 +277,9 @@ export function approvalMisfit(
   lineText: string,
   approval: { work: string; amount: number; currency: string },
 ): Misfit | null {
-  if (!coversWork(approval.work, lineText)) return { kind: "work" };
+  // Every piece of work in the line must be the approved work: editing the
+  // listing does not pay for deleting it, even on the same line.
+  if (!splitTasks(lineText).every((task) => coversWork(approval.work, task))) return { kind: "work" };
   const prices = statedPrices(lineText);
   if (prices.length > 1) return { kind: "prices", prices };
   const stated = prices[0];
