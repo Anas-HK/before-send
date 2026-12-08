@@ -68,3 +68,25 @@ test("on a phone-width screen nothing runs past the right edge", async ({ page }
   expect(width).toBeLessThanOrEqual(390);
   await expect(page.getByTestId("as-of-quote-date")).toBeInViewport();
 });
+
+test("narrowing a desktop window to phone width leaves nothing past the right edge, and the graph refits", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByTestId("verdict-1")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('[data-testid="evidence-graph"] canvas').first()).toBeAttached();
+  for (const width of [600, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    // The drawing is resized to its box, not left at the wider size.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = document.querySelector('[data-testid="evidence-graph"]')!;
+          const canvas = box.querySelector("canvas")!;
+          return canvas.getBoundingClientRect().width <= box.getBoundingClientRect().width + 1;
+        }),
+      )
+      .toBe(true);
+  }
+});

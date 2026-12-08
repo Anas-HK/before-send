@@ -779,7 +779,8 @@ body {
 
 @media (max-width: 1000px) {
   .desk {
-    grid-template-columns: 1fr;
+    /* minmax(0, ...): a graph already drawn wider must not hold the column open when the window narrows */
+    grid-template-columns: minmax(0, 1fr);
   }
   .sheet {
     position: static;

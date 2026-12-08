@@ -43,8 +43,8 @@ so you can see which facts each answer stands on and test what happens without a
 what-if). Every CHARGE stands on something the client accepted and a price approval that fits the
 line: the work the client named, at exactly the approved price, used once. A property test checks
 that over 2,000 random cases. On the demo store, removing any one of the 42 links behind the three
-answers never produced a new confident answer, only ASK, and removing each of the store's other
-links changes no answer at all ([What depended on the graph](#what-depended-on-the-graph)). The
+answers never produced a new confident answer, only ASK, and a test checks that no other fact in
+the store changes an answer ([What depended on the graph](#what-depended-on-the-graph)). The
 quote can be checked as of any day in the project (in the browser, at any of the moments marked on the timeline).
 And the same graph is served to agents over MCP, so an agent drafting a quote can ask the checker
 instead of guessing.
@@ -167,8 +167,9 @@ records what happened. Same facts, same rules, no model: only the graph changes.
 <!-- /results:edge-removal -->
 
 On this store, losing any one link never produced a new confident answer: every change was to ASK.
-A test also removes every other link in the store, one at a time, and fails if any of them changes
-an answer or a question, so no deciding link is missing from this table.
+A test also removes every other link in the store, one at a time (apart from the three that put the
+lines on the quote), and fails if any of them changes an answer or a question, so no deciding link
+is missing from this table.
 Line 2's CHARGE stands on four separate facts, and losing any one of them (the name, the clause,
 the client's acceptance, the price approval) turns it into a question. Line 3 keeps its answer
 whatever is removed: the 14 August email says "If you approve the SMS quote (Q-3)", so even

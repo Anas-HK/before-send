@@ -314,6 +314,24 @@ export function EvidenceGraph({ graph, verdict, removedLinkId }: Props) {
     };
   }, [graph, verdict, showAll, shown, path, removedLinkId]);
 
+  // When the window narrows or widens, fit the drawing to its box again
+  // instead of leaving it cut off at the old width.
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === "undefined") return;
+    let width = box.current.clientWidth;
+    const watch = new ResizeObserver(() => {
+      const now = box.current?.clientWidth ?? width;
+      if (now === width) return;
+      width = now;
+      const cy = cyRef.current;
+      if (!cy || cy.destroyed()) return;
+      cy.resize();
+      cy.fit(undefined, 10);
+    });
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+
   useEffect(() => () => cyRef.current?.destroy(), []);
 
   return (
