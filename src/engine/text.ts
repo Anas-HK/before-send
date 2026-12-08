@@ -143,10 +143,14 @@ function startsTask(piece: string): boolean {
   if (TASK_VERBS.has(first)) return true;
   return NOUN_OR_VERB.has(first) && second !== undefined && OBJECT_START.has(second);
 }
+// A full stop followed by a space ends a sentence ("Adjust the spacing. Build a
+// booking system."), but not inside an amount ("USD 250.00") or after an
+// abbreviation ("approx.", "e.g.", "incl.").
 const JOINER =
-  /\s*;\s*|\s+\+\s+|\s+&\s+|,\s+|\s+(?:and|plus|then|as well as|including|incl\.|along with|together with|in addition to|alongside)\s+/i;
-// Joiners that always add a further piece of work, whatever word follows.
-const ADDING_JOINER = /^\s*(?:including|incl\.|along with|together with|in addition to|alongside)\s+$/i;
+  /(?<!\b(?:approx|incl|excl|e\.g|i\.e|etc|vs|no|est|ca|cf|hrs?|mins?|st|dr|mr|mrs|ms))\.\s+(?=\S)|\s*;\s*|\s+\+\s+|\s+&\s+|,\s+|\s+(?:and|plus|then|as well as|including|incl\.|along with|together with|in addition to|alongside)\s+/i;
+// Joiners that always add a further piece of work, whatever word follows: a
+// new sentence, or "including X".
+const ADDING_JOINER = /^(?:\.\s+|\s*(?:including|incl\.|along with|together with|in addition to|alongside)\s+)$/i;
 const ADDING = /^(?:including|incl\.|along with|together with|in addition to|alongside)\s+/i;
 
 /**
@@ -195,11 +199,13 @@ const DOLLAR_PREFIX: Record<string, string> = {
   C: "CAD", CA: "CAD", CAD: "CAD", A: "AUD", AU: "AUD", AUD: "AUD", NZ: "NZD", NZD: "NZD",
   HK: "HKD", HKD: "HKD", S: "SGD", SG: "SGD", SGD: "SGD", US: "USD", USD: "USD",
 };
-// "250k", "2.5m": thousands and millions.
+// "250k", "2.5m", "250 thousand", "250 grand": thousands, millions and more.
 const SCALE_AFTER = /^([kKmM])(?![A-Za-z])/;
+const SCALE_WORD_AFTER = /^\s*(thousand|million|billion|grand|bn)\b/i;
+const SCALES: Record<string, number> = { k: 1e3, m: 1e6, thousand: 1e3, grand: 1e3, million: 1e6, billion: 1e9, bn: 1e9 };
 // What a number counts when it is not money: "6 hours", "3 listings", "12 Oct".
-const UNIT_AFTER =
-  /^\s*(?:hours?|hrs?|h|minutes?|mins?|days?|weeks?|months?|years?|screens?|pages?|listings?|locations?|items?|users?|staff|people|edits?|posts?|photos?|images?|sections?|rounds?|revisions?|languages?|%|percent|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\b/i;
+const UNIT_WORDS = String.raw`hours?|hrs?|h|minutes?|mins?|days?|weeks?|months?|years?|screens?|pages?|listings?|locations?|items?|users?|staff|people|edits?|posts?|photos?|images?|sections?|rounds?|revisions?|languages?|%|percent|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec`;
+const UNIT_AFTER = new RegExp(String.raw`^\s*(?:${UNIT_WORDS})\b`, "i");
 // A year after a date word ("in 2026", "12 Oct 2026") is not money.
 const YEAR_CONTEXT = /(?:\b(?:in|by|since|until|from|of)|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*)\s*$/i;
 
@@ -232,30 +238,31 @@ export function statedPrices(text: string): Price[] {
     if (/[A-Za-z]-$/.test(head)) continue;
     const before = text.slice(Math.max(0, start - 10), start);
     const tail = text.slice(end);
-    const scale = SCALE_AFTER.exec(tail);
-    const after = scale ? tail.slice(1) : tail;
+    // "250k", "$250 thousand", "250 grand", "2.5m": the amount is scaled.
+    const scale = SCALE_AFTER.exec(tail) ?? SCALE_WORD_AFTER.exec(tail);
+    const after = scale ? tail.slice(scale[0].length) : tail;
     const symbol = SYMBOL_BEFORE.exec(before)?.[1];
     // "C$250", "CA$250", "US$250": letters glued to the dollar sign name the dollar.
     const prefixed = PREFIXED_DOLLAR.exec(before)?.[1]?.toUpperCase();
-    // An explicit code beats a symbol: "CAD $250", "$250 CAD" and "CAD$250" are Canadian dollars.
+    // A currency written out beats a symbol: "CAD $250", "$250 CAD", "CAD$250"
+    // and "$250 Canadian dollars" are Canadian dollars, not USD.
     const codes = [CODE_BEFORE.exec(before.replace(/[$€£¥₹]\s*$/, ""))?.[1], CODE_AFTER.exec(after.slice(0, 8))?.[1]]
       .filter((c): c is string => c !== undefined && isCurrencyCode(c))
       .map((c) => c.toUpperCase());
     const word = WORD_AFTER.exec(after);
+    if (word) codes.push(word[1] ? NATIONAL[word[1].toLowerCase()]! : WORD_CURRENCY[word[2]!.toLowerCase().replace(/s$/, "")]!);
+    const named = [...new Set(codes)];
     let currency: string | undefined;
-    if (new Set(codes).size > 1) currency = [...new Set(codes)].join("/");
-    else if (codes.length > 0) currency = codes[0];
+    if (named.length > 1) currency = named.join("/");
+    else if (named.length === 1) currency = named[0];
     else if (prefixed) currency = DOLLAR_PREFIX[prefixed] ?? `${prefixed}$`;
     else if (symbol) currency = CURRENCY[symbol]!;
-    else if (word) {
-      currency = word[1] ? NATIONAL[word[1].toLowerCase()]! : WORD_CURRENCY[word[2]!.toLowerCase().replace(/s$/, "")]!;
-    }
     if (!currency) {
       if (UNIT_AFTER.test(after)) continue;
       if (/^(?:19|20)\d\d$/.test(m[0]) && YEAR_CONTEXT.test(head)) continue;
       currency = "";
     }
-    const factor = scale ? (scale[1]!.toLowerCase() === "k" ? 1_000 : 1_000_000) : 1;
+    const factor = !scale ? 1 : SCALES[scale[1]!.toLowerCase()]!;
     out.push({ currency, amount: Number(m[0].replace(/,/g, "")) * factor });
   }
   return out;
@@ -284,7 +291,16 @@ const TERMS = [
   /(?:\d|\b[A-Za-z]{2,3})\s*\/\s*[A-Za-z]+/,
   /\b(?:twice|thrice|times|double|triple)\b|\bx\s*\d+\b|\b\d+\s*x\b/i,
   /\b(?:tax|taxes|vat|gst|hst|fees?|expenses|shipping|surcharge|extra|additional)\b/i,
-  /\b(?:at least|at most|from|starting at|up to|approx(?:imately)?|about|around|roughly|min(?:imum)?|max(?:imum)?|or more|or so|estimated|est)\b|~|\d\s*\+(?!\s*\w)|\d\+/i,
+  // A share or a bonus on top of the amount: "plus commission", "plus 10%".
+  /\b(?:commissions?|royalt(?:y|ies)|percent|percentage|bonus|tips?|gratuity|mark-?up|margin|revenue share|rev share|profit share)\b|%/i,
+  // Approximations that always qualify a price ("USD 250 or more", "(estimated)", "~250", "250+").
+  /\b(?:approx(?:imately)?|roughly|or more|or so|estimated|est)\b|~|\d\s*\+(?!\s*\w)|\d\+/i,
+  // Words that qualify a price only when an amount follows them: "from USD 250"
+  // is a starting price; "from the admin panel" and "up to 3 listings" are not.
+  new RegExp(
+    String.raw`\b(?:[Aa]t least|[Aa]t most|[Ff]rom|[Ss]tarting at|[Uu]p to|[Aa]bout|[Aa]round|[Mm]in(?:imum)?|[Mm]ax(?:imum)?)\s+` +
+      String.raw`(?=[$€£¥₹]|[A-Za-z]{1,3}\$|(?:[A-Z]{3}|[Uu][Ss][Dd]|[Ee][Uu][Rr]|[Gg][Bb][Pp])\s*\d|\d[\d,.]*(?![\d,.])(?!\s*(?:${UNIT_WORDS})\b))`,
+  ),
 ];
 
 /** Words that make a price recur, multiply, grow or approximate ("per visit", "a month", "twice", "+VAT", "from"), or null. */
@@ -318,6 +334,19 @@ export function unpinnedMoney(text: string): string | null {
   return null;
 }
 
+// Words that undo, stop or forbid work, in their usual forms. Written out in
+// full so that "banner", "notes" and "locksmith" do not count.
+const REVERSING = new RegExp(
+  String.raw`\b(?:disabl(?:e|es|ed|ing)|deactivat(?:e|es|ed|ing)|stop(?:s|ped|ping)?|block(?:s|ed|ing)?|prevent(?:s|ed|ing)?|` +
+    String.raw`revok(?:e|es|ed|ing)|remov(?:e|es|ed|ing|al)|lock(?:s|ed|ing)?|undo(?:es|ing|ne)?|revert(?:s|ed|ing)?|` +
+    String.raw`roll(?:s|ed|ing)? back|rollback|cancel(?:s|led|ed|ling|ing|lation)?|delet(?:e|es|ed|ing|ion)|disallow(?:s|ed|ing)?|` +
+    String.raw`restrict(?:s|ed|ing)?|suspend(?:s|ed|ing)?|unpublish(?:es|ed|ing)?|unlist(?:s|ed|ing)?|hid(?:e|es|ing|den)|` +
+    String.raw`freez(?:e|es|ing)|frozen?|ban(?:s|ned|ning)?|den(?:y|ies|ied|ying)|withdraw(?:s|n|ing)?|paus(?:e|es|ed|ing)|` +
+    String.raw`terminat(?:e|es|ed|ing)|discontinu(?:e|es|ed|ing)|turn(?:s|ed|ing)? off|switch(?:es|ed|ing)? off|` +
+    String.raw`shut(?:s|ting)? down|opt(?:s|ed|ing)? out|no longer|not|never|don't|doesn't|won't|cannot|can't)\b`,
+  "i",
+);
+
 export type Misfit =
   | { kind: "work" }
   | { kind: "price"; stated: Price }
@@ -337,6 +366,10 @@ export function approvalMisfit(
   // Every piece of work in the line must be the approved work: editing the
   // listing does not pay for deleting it, even on the same line.
   if (!splitTasks(lineText).every((task) => coversWork(approval.work, task))) return { kind: "work" };
+  // Nor for undoing it: "Disable editing of the Google listing" names the
+  // approved work's words but asks for the opposite. (A list of reversing
+  // words, not an understanding of negation.)
+  if (REVERSING.test(lineText) && !REVERSING.test(approval.work)) return { kind: "work" };
   const prices = statedPrices(lineText);
   if (prices.length > 1) return { kind: "prices", prices };
   const stated = prices[0];

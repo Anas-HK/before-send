@@ -25,7 +25,7 @@ The item's own text is never searched, so removing a name link really removes th
 A line can hold more than one piece of work. A verb that starts a piece of work ("build", "add",
 "create" and so on) after "and", "plus", "then", ";" or a comma begins a second piece; any other
 word continues the piece before it ("spacing and alignment on Design v4" is one piece), and
-whatever follows "including" or "along with" is always a further piece. A confident answer is given
+a new sentence or whatever follows "including" or "along with" is always a further piece. A confident answer is given
 only for one piece of work: a line with more than one is ASK, naming each piece and its item, even
 when every piece is about the same item, because a promise or an approval for one piece says nothing
 about the others ("Adjust Design v4 spacing and build a new booking system" and "Adjust Design v4
@@ -90,7 +90,11 @@ states exactly one, with the approved currency and amount (an amount with no cur
 currency such as "2500 CAD", "$250k" or a range all fail; numbers that count something else, such
 as "6 hours" or "3 listings", are not amounts); the line adds no terms ("per month", "per visit",
 "twice", "plus tax"); and no earlier line of the same quote already charges against it (one
-approval pays once). These are word and price rules: an unusual format can still be misread. A priced change the client accepted goes through the
+approval pays once). A currency written out beats a dollar sign ("$250 Canadian dollars" is not
+USD), scaled amounts ("$250 thousand") are read as such, shares such as "plus commission" count as
+terms, and a line that reverses the approved work ("disable editing") does not fit an approval for
+that work (a list of reversing words, not an understanding of negation). These are word and price
+rules: an unusual format can still be misread. A priced change the client accepted goes through the
 same check: it is charged only with a price approval that fits, never on the change order alone. An approval that does not fit is never used to charge: the answer is ASK,
 the question names the approval, and the page shows it for comparison ("Permanently delete the
 Google listing" against "listing editing"; "for USD 2500" against USD 250).

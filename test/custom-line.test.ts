@@ -193,3 +193,50 @@ describe("third audit of 8 Dec", () => {
     });
   }
 });
+
+describe("fourth audit of 8 Dec: both directions, with the USD 250 approval still available", () => {
+  const first = (text: string) =>
+    checkLines(store, [{ id: "X1", n: 1, text, changeKind: "new_feature", hours: 1, touches: ["write_external"] }], "2026-10-05T09:00:00Z")[0]!
+      .recommendation;
+  const L = "Publish edits to the Google listing";
+  for (const text of [
+    "Disable editing of the Google listing",
+    "Turn off editing of the Google listing",
+    "Stop staff editing the Google listing",
+    "Revoke staff edits to the Google listing",
+    "Lock the Google listing against edits",
+    "Undo the edits to the Google listing",
+    `${L} for $250 thousand`,
+    `${L} for 250 grand`,
+    `${L} for $250 Canadian dollars`,
+    `${L} for USD 250 plus commission`,
+    `${L} for USD 250 plus 10%`,
+    `${L}. Delete the old photos.`,
+    `${L}. Build a booking page.`,
+    `${L} from USD 250`,
+  ]) {
+    it(`ASK: "${text}"`, () => expect(first(text)).toBe("ASK"));
+  }
+  for (const text of [
+    L,
+    "Enable editing of the Google listing",
+    "Let staff publish edits to the Google listing",
+    `${L} from the admin panel for USD 250`,
+    `${L} for USD 250.00`,
+    `${L} for USD 250.`,
+    `${L}.`,
+    `${L} about the opening hours`,
+    `${L} for up to 3 locations`,
+    `${L} banner`,
+    `${L} notes`,
+    `${L} for $250`,
+    `${L} for 250 USD`,
+  ]) {
+    it(`CHARGE: "${text}"`, () => expect(first(text)).toBe("CHARGE"));
+  }
+  it("a full stop between two tasks splits the line; a trailing full stop does not", () => {
+    expect(check("Adjust Design v4 spacing. Build a booking system.", "design_tweak").recommendation).toBe("ASK");
+    expect(check("Spacing fixes on the Design v4 screens.", "design_tweak").recommendation).toBe("NO_CHARGE");
+    expect(check("Adjust spacing and alignment on Design v4", "design_tweak").recommendation).toBe("NO_CHARGE");
+  });
+});

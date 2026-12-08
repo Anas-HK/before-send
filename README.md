@@ -369,14 +369,17 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
   states a price, only for the approved price. Matching the work is a word check (every word of the
   approved work must appear in the line, in any form), so a line that describes the same work in
   quite different words gets ASK. An amount fits only when the line states exactly the approved
-  price with its currency (an explicit code wins over a dollar sign: "$250 CAD" is Canadian):
-  another currency, an amount with no currency or written in words, more than one amount, or terms
-  such as "per visit", "a month", "twice", "+VAT", "fees" or "from" give ASK. These are word and
-  price rules: an unusual price format or a line that combines several tasks can still be misread,
-  in either direction.
+  price with its currency (a currency written out wins over a dollar sign: "$250 CAD" and "$250
+  Canadian dollars" are Canadian): another currency, an amount with no currency or written in
+  words, a scaled amount ("$250 thousand"), more than one amount, or terms such as "per visit", "a
+  month", "twice", "+VAT", "fees", "plus commission" or "from USD 250" give ASK. A line that
+  reverses the approved work ("Disable editing of the Google listing" against an approval for
+  listing editing) gets ASK through a list of reversing words, not an understanding of negation.
+  These are word and price rules: an unusual price format or a line that combines several tasks
+  can still be misread, in either direction.
 - Splitting a line into pieces of work is a word rule too: a verb such as "build" or "add" after
-  "and", "plus", "then", ";" or a comma starts a second piece, and so does whatever follows
-  "including" or "along with". A line with more than one piece gets ASK, asking to split it, even
+  "and", "plus", "then", ";" or a comma starts a second piece, and so does a new sentence or
+  whatever follows "including" or "along with". A line with more than one piece gets ASK, asking to split it, even
   when both pieces are about the same item; so does a line it splits that is really one piece. It
   can miss a second piece written as a bare noun after "and" ("... and the booking system"), and
   then checks the line as one.
