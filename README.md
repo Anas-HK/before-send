@@ -12,6 +12,24 @@ design". Back in July, when the same dashboard was still called "Design v4", the
 client: "tweaks to the final design are on us". Nobody is lying; the promise is three months back,
 in another thread, under another name. The client will remember it.
 
+This keeps happening in my own client work. This year alone:
+
+- A draft quote priced a new layout that I had promised the client in writing a month earlier. The
+  promise sat in an older message under the work's earlier name, so searching for its current name
+  did not find it.
+- A draft quote included a charge for adding audit logging and input checks, while the handover
+  documents we had delivered nine months earlier told the client both were already in place.
+- A line asking for extra hours was about to go into a client document, for work that our own
+  architecture document, already sent, had placed inside the agreed hours. The client had also
+  written that the overall price was not to be reopened.
+- A client asked for more styles in an app's library. I nearly quoted the expansion as extra work.
+  When I checked an earlier version of the project notes, I found that we still owed part of the
+  original library.
+
+In each case, we caught the issue before sending a quote or asking the client for more hours. That
+took going back to the original messages and documents. before-send is the check I wanted each
+time. (The project in this repository is fictional; no client data is used.)
+
 before-send keeps the project's messages, names, agreement clauses, conditions and price approvals
 in a [Relate](https://relatedb.ai/) graph. For each quote line it follows the links from the line's
 words to the item they name, to every commitment about that item, to the message each was quoted
