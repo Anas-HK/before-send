@@ -156,10 +156,11 @@ describe("audit of 8 Dec: no confident answer for more than the evidence covers"
     );
   });
 
-  it("two tasks on the same item are still checked as one line", () => {
-    const v = check("Adjust Design v4 spacing and fix Design v4 colours", "design_tweak");
-    expect(v.resolution.kind).toBe("one");
-    expect(v.recommendation).toBe("NO_CHARGE");
+  it("two tasks on the same item are ASK too: a confident answer is for one piece of work", () => {
+    const v = check("Adjust Design v4 spacing and rebuild the Design v4 backend", "design_tweak");
+    expect(v.resolution.kind).toBe("several");
+    expect(v.recommendation).toBe("ASK");
+    expect(v.question).toContain('"rebuild the Design v4 backend" (Clinic dashboard)');
   });
 });
 
@@ -181,4 +182,14 @@ describe("second audit of 8 Dec", () => {
     expect(v.recommendation).toBe("ASK");
     expect(v.resolution.kind).toBe("several");
   });
+});
+
+describe("third audit of 8 Dec", () => {
+  const first = (text: string) =>
+    checkLines(store, [{ id: "X1", n: 1, text, changeKind: "new_feature", hours: 1, touches: ["write_external"] }], "2026-10-05T09:00:00Z")[0]!;
+  for (const tail of [" for CAD$250", " for $250 CAD", " for two thousand dollars", " for USD 250 a visit", " for USD 250 +VAT", " and permanently delete the Google listing"]) {
+    it(`"Publish edits to the Google listing${tail}" is ASK with the approval available`, () => {
+      expect(first(`Publish edits to the Google listing${tail}`).recommendation).toBe("ASK");
+    });
+  }
 });

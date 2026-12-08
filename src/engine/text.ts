@@ -128,8 +128,17 @@ const NOUN_OR_VERB = new Set([
 ]);
 const OBJECT_START = new Set(["a", "an", "the", "our", "your", "its", "their", "this", "that", "these", "those", "all", "new", "some", "up"]);
 
+// Words that can stand before the verb of a task ("permanently delete", "also add").
+const BEFORE_VERB = new Set(["also", "then", "just", "still", "please", "fully", "now", "later", "again"]);
+
 function startsTask(piece: string): boolean {
-  const [first, second] = words(piece);
+  const all = words(piece);
+  let i = 0;
+  const adverb = (w: string) =>
+    BEFORE_VERB.has(w) ||
+    (/^[a-z]{3,}ly$/.test(w) && !TASK_VERBS.has(w) && !NOUN_OR_VERB.has(w) && !["supply", "reply", "multiply", "family"].includes(w));
+  while (i < all.length - 1 && adverb(all[i]!)) i++;
+  const [first, second] = [all[i], all[i + 1]];
   if (!first) return false;
   if (TASK_VERBS.has(first)) return true;
   return NOUN_OR_VERB.has(first) && second !== undefined && OBJECT_START.has(second);
@@ -181,6 +190,11 @@ const CODE_AFTER = /^\s*([A-Za-z]{3})(?![A-Za-z])/;
 const WORD_AFTER = /^\s*(?:(canadian|australian|singapore|hong kong|new zealand|us)\s+)?(dollars?|bucks?|euros?|pounds?|rupees?)\b/i;
 const WORD_CURRENCY: Record<string, string> = { dollar: "USD", buck: "USD", euro: "EUR", pound: "GBP", rupee: "INR" };
 const NATIONAL: Record<string, string> = { canadian: "CAD", australian: "AUD", singapore: "SGD", "hong kong": "HKD", "new zealand": "NZD", us: "USD" };
+const PREFIXED_DOLLAR = /(?:^|[^A-Za-z])([A-Za-z]{1,3})\$\s*$/;
+const DOLLAR_PREFIX: Record<string, string> = {
+  C: "CAD", CA: "CAD", CAD: "CAD", A: "AUD", AU: "AUD", AUD: "AUD", NZ: "NZD", NZD: "NZD",
+  HK: "HKD", HKD: "HKD", S: "SGD", SG: "SGD", SGD: "SGD", US: "USD", USD: "USD",
+};
 // "250k", "2.5m": thousands and millions.
 const SCALE_AFTER = /^([kKmM])(?![A-Za-z])/;
 // What a number counts when it is not money: "6 hours", "3 listings", "12 Oct".
@@ -216,17 +230,24 @@ export function statedPrices(text: string): Price[] {
     // Part of a word or an id: "v4", "x2", "M-1002", "Q-3" (but "USD2500" and "250-500" are amounts).
     if (/[A-Za-z]$/.test(head) && !/(?:^|[^A-Za-z])[A-Za-z]{3}$/.test(head)) continue;
     if (/[A-Za-z]-$/.test(head)) continue;
-    const before = text.slice(Math.max(0, start - 8), start);
+    const before = text.slice(Math.max(0, start - 10), start);
     const tail = text.slice(end);
     const scale = SCALE_AFTER.exec(tail);
     const after = scale ? tail.slice(1) : tail;
     const symbol = SYMBOL_BEFORE.exec(before)?.[1];
-    const code = [CODE_BEFORE.exec(before)?.[1], CODE_AFTER.exec(after.slice(0, 8))?.[1]].find(
-      (c) => c !== undefined && isCurrencyCode(c),
-    );
+    // "C$250", "CA$250", "US$250": letters glued to the dollar sign name the dollar.
+    const prefixed = PREFIXED_DOLLAR.exec(before)?.[1]?.toUpperCase();
+    // An explicit code beats a symbol: "CAD $250", "$250 CAD" and "CAD$250" are Canadian dollars.
+    const codes = [CODE_BEFORE.exec(before.replace(/[$€£¥₹]\s*$/, ""))?.[1], CODE_AFTER.exec(after.slice(0, 8))?.[1]]
+      .filter((c): c is string => c !== undefined && isCurrencyCode(c))
+      .map((c) => c.toUpperCase());
     const word = WORD_AFTER.exec(after);
-    let currency = symbol ? CURRENCY[symbol]! : code?.toUpperCase();
-    if (!currency && word) {
+    let currency: string | undefined;
+    if (new Set(codes).size > 1) currency = [...new Set(codes)].join("/");
+    else if (codes.length > 0) currency = codes[0];
+    else if (prefixed) currency = DOLLAR_PREFIX[prefixed] ?? `${prefixed}$`;
+    else if (symbol) currency = CURRENCY[symbol]!;
+    else if (word) {
       currency = word[1] ? NATIONAL[word[1].toLowerCase()]! : WORD_CURRENCY[word[2]!.toLowerCase().replace(/s$/, "")]!;
     }
     if (!currency) {
@@ -250,15 +271,51 @@ export function statedPrice(text: string): Price | null {
   return statedPrices(text)[0] ?? null;
 }
 
-// "per visit", "each edit", "every month", "a month", "monthly", "250/mo": the
-// price is charged per something, not once. ("per the brief" is not a unit.)
-// Also terms that change what the client pays: "twice", "x2", "plus tax".
-const RECURRING =
-  /\b(?:per|each|every)\s+(?!(?:the|a|an|our|your|their|its|this|that)\b)[A-Za-z]+|\b(?:a|an)\s+(?:hour|day|week|month|quarter|year)\b|\b(?:hourly|daily|weekly|monthly|quarterly|yearly|annually|annual)\b|\d\s*\/\s*[A-Za-z]+|\b(?:twice|thrice|times)\b|\bx\s*\d+\b|\b\d+\s*x\b|(?:\bplus|\+)\s+(?:tax|vat|gst|fees?|expenses)\b|\bexcl(?:uding|\.)?\s+(?:tax|vat|gst)\b/i;
+// Terms that change what the client pays, so a line carrying them never fits a
+// one-off approved amount: per-unit or recurring prices ("per visit", "each",
+// "a visit", "a month", "monthly", "250/mo", "USD/month"), multipliers
+// ("twice", "x2", "double"), additions ("+VAT", "plus tax", "fees",
+// "shipping", "extra"), and approximations ("from", "at least", "up to",
+// "about", "~250", "250+").
+const TERMS = [
+  /\b(?:per|each|every|apiece)\b/i,
+  /\d[\d,.]*[kKmM]?(?:\s*[A-Za-z]{3})?\s+(?:a|an)\s+[A-Za-z]+/,
+  /\b(?:hourly|daily|weekly|fortnightly|monthly|quarterly|yearly|annually|annual|recurring|subscription|retainer)\b/i,
+  /(?:\d|\b[A-Za-z]{2,3})\s*\/\s*[A-Za-z]+/,
+  /\b(?:twice|thrice|times|double|triple)\b|\bx\s*\d+\b|\b\d+\s*x\b/i,
+  /\b(?:tax|taxes|vat|gst|hst|fees?|expenses|shipping|surcharge|extra|additional)\b/i,
+  /\b(?:at least|at most|from|starting at|up to|approx(?:imately)?|about|around|roughly|min(?:imum)?|max(?:imum)?|or more|or so|estimated|est)\b|~|\d\s*\+(?!\s*\w)|\d\+/i,
+];
 
-/** Words that make a price recur, multiply or grow ("per month", "per visit", "monthly", "twice", "plus tax"), or null. */
+/** Words that make a price recur, multiply, grow or approximate ("per visit", "a month", "twice", "+VAT", "from"), or null. */
 export function recurringTerms(text: string): string | null {
-  return RECURRING.exec(text)?.[0] ?? null;
+  for (const re of TERMS) {
+    const m = re.exec(text);
+    if (m) return around(text, m.index, m.index + m[0].length);
+  }
+  return null;
+}
+
+/** A match widened to whole words, with up to two words either side: "for USD 250 a visit". */
+function around(text: string, start: number, end: number): string {
+  const left = text.slice(0, start).split(/\s+/).filter(Boolean).slice(-2).join(" ");
+  const right = text.slice(end).split(/\s+/).filter(Boolean).slice(0, 2).join(" ");
+  const mid = text.slice(start, end);
+  return `${left}${left && !/^\s/.test(mid) ? " " : ""}${mid}${right && !/\s$/.test(mid) ? " " : ""}${right}`.trim();
+}
+
+// Money words or codes with no number attached ("two thousand dollars", "a few hundred USD").
+const MONEY_WORD = /\b(?:dollars?|bucks?|euros?|pounds?|rupees?|cents?|usd|eur|gbp)\b|[$€£¥₹]/gi;
+
+/** A mention of money the checker could not tie to a written amount, or null. */
+export function unpinnedMoney(text: string): string | null {
+  for (const m of text.matchAll(MONEY_WORD)) {
+    const s = m.index!;
+    const e = s + m[0].length;
+    const near = text.slice(Math.max(0, s - 12), Math.min(text.length, e + 12));
+    if (!/\d/.test(near)) return around(text, s, e);
+  }
+  return null;
 }
 
 export type Misfit =
@@ -286,7 +343,7 @@ export function approvalMisfit(
   if (stated && (stated.currency !== approval.currency || stated.amount !== approval.amount)) {
     return { kind: "price", stated };
   }
-  const terms = recurringTerms(lineText);
+  const terms = recurringTerms(lineText) ?? unpinnedMoney(lineText);
   if (terms) return { kind: "recurring", terms };
   return null;
 }

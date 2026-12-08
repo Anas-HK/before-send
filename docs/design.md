@@ -24,11 +24,12 @@ The item's own text is never searched, so removing a name link really removes th
 
 A line can hold more than one piece of work. A verb that starts a piece of work ("build", "add",
 "create" and so on) after "and", "plus", "then", ";" or a comma begins a second piece; any other
-word continues the piece before it ("spacing and alignment on Design v4" is one piece). Each piece
-is resolved on its own, and the line is checked as one only when every piece is about the same
-item. Otherwise the answer is ASK, naming each piece and its item, because a promise or an approval
-for one piece would otherwise decide the others too ("Adjust Design v4 spacing and build a new
-booking system" is not covered by the July design-tweak promise).
+word continues the piece before it ("spacing and alignment on Design v4" is one piece), and
+whatever follows "including" or "along with" is always a further piece. A confident answer is given
+only for one piece of work: a line with more than one is ASK, naming each piece and its item, even
+when every piece is about the same item, because a promise or an approval for one piece says nothing
+about the others ("Adjust Design v4 spacing and build a new booking system" and "Adjust Design v4
+spacing and rebuild the Design v4 backend" are not covered by the July design-tweak promise).
 
 ## 2. What counts as evidence?
 

@@ -151,3 +151,29 @@ describe("second audit of 8 Dec: any amount or term the checker cannot pin to th
     expect(splitTasks("Adjust Design v4 spacing, including a new booking system")).toHaveLength(2);
   });
 });
+
+describe("third audit of 8 Dec: explicit currency, terms, unpinned money and adverbs", () => {
+  const approval = { work: "listing editing", amount: 250, currency: "USD" };
+  const B = "Publish edits to the Google listing";
+  const asks = (s: string) => approvalMisfit(B + s, approval) !== null || splitTasks(B + s).length > 1;
+  for (const s of [
+    " for CAD$250", " for $250 CAD", " for C$250", " for A$250", " for 250 AUD", " for USD 250 CAD", " for US$2,500",
+    " for two thousand dollars", " for a few hundred dollars", " for two hundred and fifty dollars",
+    " for USD 250 a visit", " for USD 250 a pop", " for USD 250 each", " for USD 250 apiece", " for 250 USD/month",
+    " for USD 250 +VAT", " for USD 250 + tax", " for USD 250 incl. VAT", " for USD 250 ex VAT", " for USD 250 and USD 50 shipping",
+    " for USD 250, rush fee extra", " for USD 250 retainer", " for USD 250 subscription", " for USD 250 double",
+    " from USD 250", " for at least USD 250", " for up to USD 250", " for about USD 250", " for ~USD 250", " for USD 250+",
+    " for USD 250 or more", " for USD 250 (estimated)", " and permanently delete the Google listing", ", then permanently delete it",
+  ]) {
+    it(`"${B}${s}" never fits the USD 250 approval`, () => expect(asks(s)).toBe(true));
+  }
+  it("the approved price written plainly, and numbers that count something else, still fit", () => {
+    for (const s of ["", " for USD 250", " for $250", " for US$250", " for 250 USD", " for USD 250.00", " for USD250", ", 6 hours", " on 3 listings", " by 12 Oct", " in 2026", " (v2)", " for 250 dollars"]) {
+      expect(asks(s)).toBe(false);
+    }
+  });
+  it("an adverb before a verb still starts a new task, and 'apply' is not an adverb", () => {
+    expect(splitTasks("Publish edits and permanently delete the listing")).toHaveLength(2);
+    expect(splitTasks("Adjust spacing and apply the new colours")).toHaveLength(2);
+  });
+});

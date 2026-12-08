@@ -50,17 +50,16 @@ export function loadQuote(store: Store, quoteId: string) {
 }
 
 /**
- * A line that holds more than one piece of work is checked as one line only
- * when every piece is about the same item. Otherwise a promise or approval for
- * one piece would decide the others too: the answer is ASK, to split the line.
- * null means the line is one piece of work, or every piece names the same item.
+ * A confident answer is given only for one piece of work. A line that holds
+ * more than one is ASK, to split it, even when every piece is about the same
+ * item: a promise of design tweaks says nothing about rebuilding the same
+ * item's backend, and an approval for editing a listing says nothing about
+ * deleting it. null means the line is one piece of work.
  */
 function resolveTasks(store: Store, text: string, asOf: string): Resolution | null {
   const tasks = splitTasks(text);
   if (tasks.length < 2) return null;
   const parts = tasks.map((t) => ({ text: t, r: resolveLine(store, t, asOf) }));
-  const items = parts.map((p) => (p.r.kind === "one" ? p.r.deliverableId : null));
-  if (items.every((id) => id !== null && id === items[0])) return null;
   const candidates: Candidate[] = parts.flatMap((p) =>
     p.r.kind === "one"
       ? [{ deliverableId: p.r.deliverableId, deliverableName: p.r.deliverableName, viaAlias: p.r.via[0]!.aliasText, linkId: p.r.via[0]!.linkId }]
