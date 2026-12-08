@@ -64,7 +64,11 @@ function summary(v: Verdict) {
               ? `the approval already covers line ${v.authorised.misfit.usedBy} of this quote`
               : v.authorised.misfit.kind === "price"
                 ? `the line states ${v.authorised.misfit.stated?.currency} ${v.authorised.misfit.stated?.amount}; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
-                : `the approval is for "${v.authorised.misfit.approval.work}", not this line's work`,
+                : v.authorised.misfit.kind === "prices"
+                  ? `the line states more than one price (${(v.authorised.misfit.prices ?? []).map((p) => `${p.currency} ${p.amount}`).join(", ")}); the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount}`
+                  : v.authorised.misfit.kind === "recurring"
+                    ? `the line charges it "${v.authorised.misfit.terms}"; the client approved ${v.authorised.misfit.approval.currency} ${v.authorised.misfit.approval.amount} with no such terms`
+                    : `the approval is for "${v.authorised.misfit.approval.work}", not this line's work`,
         }
       : null,
     question: v.question ?? null,

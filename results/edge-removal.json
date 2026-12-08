@@ -36,7 +36,19 @@
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?",
-      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" no longer counts as evidence for this line. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
+      "why": "NO CHARGE becomes ASK. Without this link, nothing shows who wrote M-0805, so it no longer shows that the agency launched the dashboard: a condition counts as met only through a real message from the side that can confirm it. The 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" holds only once that is shown. The checker now asks: Only an internal note says \"quote the new dashboard changes\"; nothing the client saw says so. Charge it, include it, or ask the client?"
+    },
+    {
+      "line": 1,
+      "lineText": "Apply the new dashboard design",
+      "linkId": "BY-M-0805",
+      "linkType": "BY",
+      "link": "M-0805 was written by Sam Ortiz",
+      "before": "NO_CHARGE",
+      "after": "ASK",
+      "change": "to ASK",
+      "questionAfter": "Has the agency launched the dashboard?",
+      "why": "NO CHARGE becomes ASK. Without this link, nothing shows who wrote M-0805, so it no longer shows that the agency launched the dashboard: a condition counts as met only through a real message from the side that can confirm it. The 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" holds only once that is shown. The checker now asks: Has the agency launched the dashboard?"
     },
     {
       "line": 1,
@@ -171,7 +183,7 @@
       "after": "ASK",
       "change": "to ASK",
       "questionAfter": "The promise says \"Once it's live\", but nothing in the history records whether that has happened. Has it?",
-      "why": "NO CHARGE becomes ASK. Without this link, the 2026-07-12 message \"Once it's live, tweaks to the final design are on us\" no longer depends on whether the agency launched the dashboard, so it binds as an unconditional promise. The checker now asks: The promise says \"Once it's live\", but nothing in the history records whether that has happened. Has it?"
+      "why": "NO CHARGE becomes ASK. Without this link, nothing records the condition (the agency launched the dashboard) or the message that met it. The 2026-07-12 message still says \"Once it's live\", so the checker cannot treat the promise as unconditional, and nothing now shows the condition was met. The checker now asks: The promise says \"Once it's live\", but nothing in the history records whether that has happened. Has it?"
     },
     {
       "line": 1,
@@ -491,9 +503,9 @@
   "summary": [
     {
       "line": 1,
-      "links": 16,
-      "changed": 6,
-      "toAsk": 6,
+      "links": 17,
+      "changed": 7,
+      "toAsk": 7,
       "toNoCharge": 0,
       "toCharge": 0,
       "newQuestion": 0

@@ -70,10 +70,22 @@ const pending: ApprovalIn = { ...approved, id: "PA-2", state: "pending", linkId:
 const smallTweaks: PolicyIn = { id: "POL-1", text: "small tweaks free", maxHours: 2, kinds: ["design_tweak"], linkId: "GOVERNS-POL-1" };
 
 describe("decision table", () => {
-  it("T1 an accepted priced change order -> PRICED, CHARGE", () => {
-    const v = decide(bundle({ evidence: [ev({ effect: "PRICED", authority: "CLIENT_ACCEPTED" })] }));
+  it("T1 an accepted priced change order with an approval that fits -> PRICED, CHARGE", () => {
+    const v = decide(bundle({ evidence: [ev({ effect: "PRICED", authority: "CLIENT_ACCEPTED" })], approvals: [approved] }));
     expect(v).toMatchObject({ recommendation: "CHARGE", status: "FOUND", committed: { verdict: "PRICED" } });
-    expect(v.authorised.kind).toBe("PRICE_APPROVED");
+    expect(v.authorised.approval?.id).toBe("PA-1");
+  });
+
+  it("T1 a priced change order alone authorises nothing: no fitting approval -> ASK", () => {
+    const priced = ev({ effect: "PRICED", authority: "CLIENT_ACCEPTED" });
+    const none = decide(bundle({ evidence: [priced] }));
+    expect(none.recommendation).toBe("ASK");
+    expect(none.question).toBe(`The client accepted "${priced.quote}", but no approved price fits "Do the thing". Has the client approved its price?`);
+    const other = decide(bundle({ evidence: [priced], approvals: [approvedOtherWork] }));
+    expect(other.recommendation).toBe("ASK");
+    const used = decide(bundle({ evidence: [priced], approvals: [approved], usedApprovals: [{ id: "PA-1", line: 1 }] }));
+    expect(used.recommendation).toBe("ASK");
+    expect(used.authorised.misfit?.kind).toBe("used");
   });
 
   it("T2 a SENT no-charge promise beats a later INTERNAL 'quote it' note", () => {
@@ -301,8 +313,8 @@ describe("filters", () => {
   it("a promise superseded on or before the check date is dropped; later supersession is not", () => {
     const promise = ev({ effect: "NO_CHARGE", authority: "AGENCY_SENT", supersededAt: "2026-09-01T00:00:00Z", supersededBy: "CO-1" });
     const priced = ev({ effect: "PRICED", authority: "CLIENT_ACCEPTED", at: "2026-09-01T00:00:00Z" });
-    expect(decide(bundle({ evidence: [promise, priced] })).recommendation).toBe("CHARGE");
-    const early = decide(bundle({ asOf: "2026-08-01T00:00:00Z", evidence: [promise, priced] }));
+    expect(decide(bundle({ evidence: [promise, priced], approvals: [approved] })).recommendation).toBe("CHARGE");
+    const early = decide(bundle({ asOf: "2026-08-01T00:00:00Z", evidence: [promise, priced], approvals: [approved] }));
     expect(early.recommendation).toBe("NO_CHARGE");
   });
 });
@@ -381,16 +393,39 @@ describe("property: CHARGE needs priced or affirmed new work, an approved price,
           ...(r() < 0.2 ? { supersededAt: "2026-09-01T00:00:00Z" } : {}),
         }),
       );
+      // Often something the client accepted that could make the line paid work,
+      // so CHARGE is common enough for the property to bite.
+      if (r() < 0.4) {
+        evidence.push(
+          ev({
+            effect: pick(["PRICED", "LIMIT", "EXCLUDED"] as const),
+            authority: "CLIENT_ACCEPTED",
+            covers: [...KINDS],
+            forbids: ["write_external"],
+          }),
+        );
+      }
       const b = bundle({
         line: line({
-          text: pick(["Do the thing", "Do the thing", "Do the thing for USD 250", "Do the thing for USD 2500"]),
+          text: pick([
+            "Do the thing",
+            "Do the thing",
+            "Do the thing",
+            "Do the thing",
+            "Do the thing for USD 250",
+            "Do the thing for USD 250",
+            "Do the thing for USD 2500",
+            "Do the thing for CAD 250",
+            "Do the thing for USD 250 per month",
+            "Do the thing for USD 250 plus USD 2000",
+          ]),
           changeKind: pick(KINDS),
           touches: r() < 0.5 ? ["write_external"] : [],
           hours: 1 + Math.floor(r() * 10),
         }),
         resolution: r() < 0.85 ? ONE : { kind: "none", candidates: [] },
         evidence,
-        approvals: r() < 0.5 ? [pick([approved, approved, approvedOtherWork, pending])] : [],
+        approvals: r() < 0.7 ? [pick([approved, approved, approved, approvedOtherWork, pending])] : [],
         policies: r() < 0.3 ? [smallTweaks] : [],
       });
       const v = decide(b);
@@ -403,12 +438,11 @@ describe("property: CHARGE needs priced or affirmed new work, an approved price,
         // Something the client accepted must stand behind every charge.
         const accepted = v.committed.supporting.some((e) => e.authority === "CLIENT_ACCEPTED");
         expect(accepted).toBe(true);
-        // And, unless a priced change order is the approval, an approval that fits the line:
-        // the work the client named, at the price the client approved.
-        if (v.committed.verdict === "NEW_WORK_AFFIRMED") {
-          expect(v.authorised.approval?.work).toBe("thing");
-          expect(b.line.text).not.toContain("2500");
-        }
+        // And an approval that fits the line, whatever the path (a priced change order
+        // included): the work the client named, at exactly the price the client
+        // approved, once, with no recurring terms the client never approved.
+        expect(v.authorised.approval?.work).toBe("thing");
+        expect(b.line.text).not.toMatch(/2500|CAD|per month|plus/);
       }
     }
     // The property must not hold vacuously: the generator produces all three answers.

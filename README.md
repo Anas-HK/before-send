@@ -33,19 +33,21 @@ time. (The project in this repository is fictional; no client data is used.)
 before-send keeps the project's messages, names, agreement clauses, conditions and price approvals
 in a [Relate](https://relatedb.ai/) graph. For each quote line it follows the links from the line's
 words to the item they name, to every commitment about that item, to the message each was quoted
-from, and answers **CHARGE**, **NO CHARGE** or **ASK**, with the exact sentence that decides it.
-Missing evidence is never a reason to charge: when the graph cannot settle a line, the answer is ASK,
-with one question that would.
+from, and answers **CHARGE** or **NO CHARGE** with the exact sentence that decides it, or **ASK**
+with one question that would settle the line. Missing evidence is never a reason to charge.
 
 **Why not just ask an AI?** On this small, clean history, Claude alone was right on all three lines
 in every run, and cited the deciding messages (see [Agent comparison](#agent-comparison)). What
 before-send adds is different in kind. Its answer is worked out from facts in a graph by fixed rules,
 so you can see which facts each answer stands on and test what happens without any one of them (the
-what-if). A missing fact can never turn into a charge: a property test checks that over 2,000 random
-cases, and on the demo store, removing any one of the 41 links behind the three answers never
-produced a new confident answer, only ASK ([What depended on the graph](#what-depended-on-the-graph)).
-The quote can be checked as of any day in the project. And the same graph is served to agents over
-MCP, so an agent drafting a quote can ask the checker instead of guessing.
+what-if). Every CHARGE stands on something the client accepted and a price approval that fits the
+line: the work the client named, at exactly the approved price, used once. A property test checks
+that over 2,000 random cases. On the demo store, removing any one of the 42 links behind the three
+answers never produced a new confident answer, only ASK, and removing each of the store's other
+links changes no answer at all ([What depended on the graph](#what-depended-on-the-graph)). The
+quote can be checked as of any day in the project (in the browser, at any of the moments marked on the timeline).
+And the same graph is served to agents over MCP, so an agent drafting a quote can ask the checker
+instead of guessing.
 
 ![The draft quote with a verdict on each line, the hours at stake, and the timeline of the project above it](docs/screenshot-quote.png)
 
@@ -119,7 +121,10 @@ start.
    guessing. The client's USD 250 approval is only for "listing editing", and one approval pays
    once: "Permanently delete the Google listing", listing edits "for USD 2500", and even "Let staff
    edit the Google listing hours" (line 2 already charges against that approval) all get ASK, with
-   the approval shown for comparison, never CHARGE.
+   the approval shown for comparison, never CHARGE. A line that bundles two pieces of work, such as
+   "Adjust Design v4 spacing and build a new booking system", gets ASK, asking you to split it: the
+   July promise covers only the first. The kind of change you pick is part of the check, because a
+   promise covers only the kinds of change it names.
 
 ![Removing the "new dashboard" name link turns line 1 into ASK, with the reason](docs/screenshot-what-if.png)
 
@@ -156,19 +161,22 @@ records what happened. Same facts, same rules, no model: only the graph changes.
 <!-- results:edge-removal -->
 | Line | Links removed | Answer changed | To ASK | To NO CHARGE | To CHARGE | Same answer, new question |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 16 | 6 | 6 | 0 | 0 | 0 |
+| 1 | 17 | 7 | 7 | 0 | 0 | 0 |
 | 2 | 17 | 11 | 11 | 0 | 0 | 0 |
 | 3 | 8 | 0 | 0 | 0 | 0 | 4 |
 <!-- /results:edge-removal -->
 
 On this store, losing any one link never produced a new confident answer: every change was to ASK.
+A test also removes every other link in the store, one at a time, and fails if any of them changes
+an answer or a question, so no deciding link is missing from this table.
 Line 2's CHARGE stands on four separate facts, and losing any one of them (the name, the clause,
 the client's acceptance, the price approval) turns it into a question. Line 3 keeps its answer
 whatever is removed: the 14 August email says "If you approve the SMS quote (Q-3)", so even
 without the link that records that condition, the checker will not treat the work as free; only
 its question changes. (That is measured on this demo store, not a general law: removing
-conflicting evidence elsewhere could legitimately settle a line.) Every row, with its reason, is in
-[results/edge-removal.md](results/edge-removal.md).
+conflicting evidence elsewhere could legitimately settle a line. And across a quote, one approval
+pays once, so if two lines both fit one approval and the first loses a fact, the approval goes to
+the second.) Every row, with its reason, is in [results/edge-removal.md](results/edge-removal.md).
 
 ## Agent comparison
 
@@ -349,14 +357,19 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
   `facts.json`. A form for confirming new messages is not part of this version.
 - Two rules are implemented and tested in the engine but not yet fed from the store: an accepted
   change order replacing an earlier promise, and standing no-charge policies. The demo store has
-  neither, so they never fire there (see [docs/design.md](docs/design.md)).
+  neither, so they never fire there (see [docs/design.md](docs/design.md)). A priced change the
+  client accepted is charged like any other new work: only with a price approval that fits the line.
 - `@relate/relate` 1.5.0 exposes no `close()`, so a store is released only when its process exits.
 - The browser build has no MCP endpoint or terminal checker (those need `npm start`), and its what-if
   restores the link instead of rolling back a transaction, as described above.
 - A price approval counts only for the work the client named ("listing editing") and, when a line
   states a price, only for the approved price. Matching the work is a word check (every word of the
   approved work must appear in the line, in any form), so a line that describes the same work in
-  quite different words gets ASK, never CHARGE.
+  quite different words gets ASK, never CHARGE. A price counts when it is written with a currency;
+  a line with another currency, more than one price, or recurring terms ("per month") gets ASK.
+- Splitting a line into pieces of work is a word rule too: a verb such as "build" or "add" after
+  "and", "plus", "then", ";" or a comma starts a second piece. A line it splits that is really one
+  piece of work gets ASK, never a charge.
 - The server answers only requests addressed to `127.0.0.1` or `localhost`, and Reset needs a
   header the page sends, so another website open in the same browser cannot drive it.
 

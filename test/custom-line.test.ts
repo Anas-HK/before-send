@@ -2,7 +2,7 @@
 // as if it were added to the quote, through the same resolver and rules.
 import { describe, it, expect, beforeAll } from "vitest";
 import { openStore, type Store } from "../src/graph/db.ts";
-import { checkCustomLine } from "../src/engine/check.ts";
+import { checkCustomLine, checkLines } from "../src/engine/check.ts";
 import { COMMITTED_STORE } from "../src/paths.ts";
 
 let store: Store;
@@ -129,5 +129,36 @@ describe("a line of your own", () => {
     expect(() => check("x".repeat(201), "design_tweak")).toThrow("200 characters");
     expect(() => check("Fix it", "magic")).toThrow('Change kind must be one of: design_tweak, new_feature, backend, revision');
     expect(() => check("Fix it", "design_tweak", ["delete_everything"])).toThrow("write_external");
+  });
+});
+
+describe("audit of 8 Dec: no confident answer for more than the evidence covers", () => {
+  // With the USD 250 approval still available (the line is first on its quote).
+  const first = (text: string) =>
+    checkLines(store, [{ id: "X1", n: 1, text, changeKind: "new_feature", hours: 1, touches: ["write_external"] }], "2026-10-05T09:00:00Z")[0]!;
+
+  it("the plain listing line, first on a quote, is still CHARGE", () => {
+    expect(first("Publish edits to the Google listing").recommendation).toBe("CHARGE");
+  });
+
+  for (const tail of [" for CAD 2500", " for USD 250 per month", " for USD 250 plus USD 2000", " and build a booking system"]) {
+    it(`"Publish edits to the Google listing${tail}" is ASK, never CHARGE, with the approval available`, () => {
+      expect(first(`Publish edits to the Google listing${tail}`).recommendation).toBe("ASK");
+    });
+  }
+
+  it("a line that bundles new work with promised work is ASK, asking to split it", () => {
+    const v = check("Adjust Design v4 spacing and build a new booking system", "design_tweak");
+    expect(v.recommendation).toBe("ASK");
+    expect(v.resolution.kind).toBe("several");
+    expect(v.question).toBe(
+      'This line holds more than one piece of work: "Adjust Design v4 spacing" (Clinic dashboard) and "build a new booking system" (no item in the project history). Split it into separate lines, so each is checked on its own?',
+    );
+  });
+
+  it("two tasks on the same item are still checked as one line", () => {
+    const v = check("Adjust Design v4 spacing and fix Design v4 colours", "design_tweak");
+    expect(v.resolution.kind).toBe("one");
+    expect(v.recommendation).toBe("NO_CHARGE");
   });
 });

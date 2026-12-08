@@ -15,6 +15,16 @@ export interface LinkInfo {
   label: string;
 }
 
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** The same commitment in a verdict, wherever the verdict placed it. */
+function sameCommitment(v: Verdict, commitmentId: string) {
+  const c = v.committed;
+  return [...c.supporting, ...c.conflicting, ...c.overridden, ...c.outOfScope].find((e) => e.commitmentId === commitmentId);
+}
+
 function then(after: Verdict): string {
   if (after.question) return ` The checker now asks: ${after.question}`;
   return ` The answer is now ${SAY[after.recommendation]}.`;
@@ -102,11 +112,41 @@ export function explainChange(before: Verdict, after: Verdict, link: LinkInfo): 
     const promise = before.committed.supporting.find((e) => e.conditions.some((c) => c.linkId === link.id));
     const condition = promise?.conditions.find((c) => c.linkId === link.id);
     if (promise && condition) {
+      // The promise's own words may still state the condition: then it stays
+      // conditional, and nothing records any more whether it was met.
+      const stated = sameCommitment(after, promise.commitmentId)?.conditions.find((c) => c.unlinked);
+      if (stated) {
+        return (
+          `${change} Without this link, nothing records the condition (${condition.label}) or the message that met it. ` +
+          `${capitalise(describeSource(promise))} still says "${stated.label}", so the checker cannot treat the promise ` +
+          `as unconditional, and nothing now shows the condition was met.` +
+          then(after)
+        );
+      }
       return (
         `${change} Without this link, ${describeSource(promise)} "${promise.quote}" no longer depends on whether ` +
         `${condition.label}, so it binds as an unconditional promise.` +
         then(after)
       );
+    }
+  }
+
+  // The message that settled a condition lost its author: a condition counts
+  // as met (or ruled out) only through a real message from the side that can
+  // confirm it, so an unattributed message settles nothing.
+  if (link.type === "BY") {
+    for (const promise of before.committed.supporting) {
+      for (const c of promise.conditions) {
+        if (!c.settled) continue;
+        const now = sameCommitment(after, promise.commitmentId)?.conditions.find((x) => x.id === c.id);
+        if (now?.settled) continue;
+        return (
+          `${change} Without this link, nothing shows who wrote ${c.settled.messageId}, so it no longer shows that ` +
+          `${c.label}: a condition counts as met only through a real message from the side that can confirm it. ` +
+          `${capitalise(describeSource(promise))} "${promise.quote}" holds only once that is shown.` +
+          then(after)
+        );
+      }
     }
   }
 

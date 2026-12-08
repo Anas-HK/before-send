@@ -43,7 +43,10 @@ export function TryLine({ result, selected, busy, error, onCheck, onSelect }: Pr
   return (
     <section className="try" aria-label="Try a line of your own">
       <h2 className="try__title">Try a line of your own</h2>
-      <p className="try__hint">Checked against the same project history and rules, as if it were on this quote.</p>
+      <p className="try__hint">
+        Checked against the same project history and rules, as if it were on this quote. The kind of change is part of
+        the check: a promise covers only the kinds of change it names.
+      </p>
       <form className="try__form" onSubmit={submit}>
         <input
           className="try__text"
@@ -110,7 +113,9 @@ export function TryLine({ result, selected, busy, error, onCheck, onSelect }: Pr
           </span>
           <span className="line__body">
             <span className="line__text">{result.text}</span>
-            <span className="line__meta">{kind(result.changeKind)}, your line</span>
+            <span className="line__meta" data-testid="try-checked-as">
+              your line, checked as {kind(result.changeKind)} (as you chose)
+            </span>
             {result.recommendation === "ASK" ? (
               <span className="sticky">{result.question}</span>
             ) : (

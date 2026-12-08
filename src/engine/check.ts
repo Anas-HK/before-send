@@ -8,7 +8,8 @@ import { ENGINE_VERSION } from "../paths.ts";
 import { decide } from "./decide.ts";
 import { explainChange, type LinkInfo } from "./explain.ts";
 import { resolveLine } from "./resolve.ts";
-import type { ChangeKind, QuoteLineIn, Resolution, Verdict } from "./types.ts";
+import { splitTasks } from "./text.ts";
+import type { Candidate, ChangeKind, QuoteLineIn, Resolution, Verdict } from "./types.ts";
 
 export interface QuoteCheck {
   quoteId: string;
@@ -48,13 +49,37 @@ export function loadQuote(store: Store, quoteId: string) {
   return { title: rows[0]!.title as string, at: iso(rows[0]!.at), lines };
 }
 
+/**
+ * A line that holds more than one piece of work is checked as one line only
+ * when every piece is about the same item. Otherwise a promise or approval for
+ * one piece would decide the others too: the answer is ASK, to split the line.
+ * null means the line is one piece of work, or every piece names the same item.
+ */
+function resolveTasks(store: Store, text: string, asOf: string): Resolution | null {
+  const tasks = splitTasks(text);
+  if (tasks.length < 2) return null;
+  const parts = tasks.map((t) => ({ text: t, r: resolveLine(store, t, asOf) }));
+  const items = parts.map((p) => (p.r.kind === "one" ? p.r.deliverableId : null));
+  if (items.every((id) => id !== null && id === items[0])) return null;
+  const candidates: Candidate[] = parts.flatMap((p) =>
+    p.r.kind === "one"
+      ? [{ deliverableId: p.r.deliverableId, deliverableName: p.r.deliverableName, viaAlias: p.r.via[0]!.aliasText, linkId: p.r.via[0]!.linkId }]
+      : [],
+  );
+  return {
+    kind: "several",
+    tasks: parts.map((p) => ({ text: p.text, item: p.r.kind === "one" ? p.r.deliverableName : null })),
+    candidates,
+  };
+}
+
 export function checkLine(
   store: Store,
   line: QuoteLineIn,
   asOf: string,
   usedApprovals: { id: string; line: number }[] = [],
 ): Verdict {
-  const resolution: Resolution = resolveLine(store, line.text, asOf);
+  const resolution: Resolution = resolveTasks(store, line.text, asOf) ?? resolveLine(store, line.text, asOf);
   const gathered =
     resolution.kind === "one"
       ? gatherEvidence(store, resolution.deliverableId, line, asOf)

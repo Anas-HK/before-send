@@ -111,35 +111,128 @@ export function coversWork(work: string, lineText: string): boolean {
   return need.length > 0 && need.every((w) => have.some((h) => sameWord(w, h)));
 }
 
-const CURRENCY: Record<string, string> = { $: "USD", "€": "EUR", "£": "GBP" };
+// Verbs that start a piece of work. After "and", "plus", "then", ";" or ", ",
+// one of these begins a second task ("... and build a booking system"); any
+// other word continues the task before it ("spacing and alignment on ...").
+const TASK_VERBS = new Set([
+  "add", "adjust", "allow", "apply", "automate", "build", "configure", "connect", "convert", "create",
+  "delete", "deploy", "develop", "enable", "implement", "improve", "install", "integrate", "launch",
+  "let", "make", "migrate", "optimise", "optimize", "prepare", "publish", "rebuild", "redesign",
+  "refactor", "remove", "rename", "replace", "rewrite", "send", "setup", "translate", "upgrade",
+]);
+// Words that are as often nouns here ("design tweaks", "the fix"): they start
+// a second task only when what follows reads as an object ("fix the booking flow").
+const NOUN_OR_VERB = new Set([
+  "change", "design", "edit", "export", "fix", "import", "move", "polish", "review", "set", "ship",
+  "test", "train", "tweak", "update", "write",
+]);
+const OBJECT_START = new Set(["a", "an", "the", "our", "your", "its", "their", "this", "that", "these", "those", "all", "new", "some", "up"]);
+
+function startsTask(piece: string): boolean {
+  const [first, second] = words(piece);
+  if (!first) return false;
+  if (TASK_VERBS.has(first)) return true;
+  return NOUN_OR_VERB.has(first) && second !== undefined && OBJECT_START.has(second);
+}
+const JOINER = /\s*;\s*|\s+\+\s+|\s+&\s+|,\s+|\s+(?:and|plus|then|as well as)\s+/i;
+
+/**
+ * The separate pieces of work in a line. "Adjust Design v4 spacing and build
+ * a new booking system" is two tasks; "Adjust spacing and alignment on Design
+ * v4" is one. A word-level rule, not an understanding of the sentence: when
+ * it splits a line that is really one task, the answer is ASK, never a charge.
+ */
+export function splitTasks(text: string): string[] {
+  const tasks: string[] = [];
+  let rest = text.trim();
+  let joiner = "";
+  while (rest) {
+    const m = JOINER.exec(rest);
+    const piece = (m ? rest.slice(0, m.index) : rest).trim();
+    if (piece && tasks.length > 0 && !startsTask(piece)) {
+      tasks[tasks.length - 1] += `${joiner}${piece}`;
+    } else if (piece) {
+      tasks.push(piece);
+    }
+    joiner = m ? m[0] : "";
+    rest = m ? rest.slice(m.index + m[0].length) : "";
+  }
+  return tasks;
+}
+
+const CURRENCY: Record<string, string> = { $: "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR" };
+const KNOWN_CODES = new Set(["USD", "EUR", "GBP"]);
 const AMOUNT = String.raw`(\d[\d,]*(?:\.\d+)?)`;
-const PRICE = new RegExp(
-  String.raw`\b(USD|EUR|GBP)\s*${AMOUNT}|${AMOUNT}\s*(USD|EUR|GBP)\b|([$€£])\s*${AMOUNT}`,
-  "i",
+// A three-letter code before or after an amount, or a currency symbol before it.
+const PRICES = new RegExp(
+  String.raw`\b([A-Za-z]{3})\s*${AMOUNT}|${AMOUNT}\s*([A-Za-z]{3})\b|([$€£¥₹])\s*${AMOUNT}`,
+  "g",
 );
 
-/** A price written in the line ("USD 2500", "$250", "250 EUR"), or null. Hours are not a price. */
-export function statedPrice(text: string): { currency: string; amount: number } | null {
-  const m = PRICE.exec(text);
-  if (!m) return null;
-  const [, codeA, amountA, amountB, codeB, symbol, amountC] = m;
-  const currency = (codeA ?? codeB)?.toUpperCase() ?? CURRENCY[symbol!]!;
-  const amount = Number((amountA ?? amountB ?? amountC)!.replace(/,/g, ""));
-  return { currency, amount };
+export interface Price {
+  currency: string;
+  amount: number;
 }
 
 /**
- * Whether an approval fits a line: it must name the line's work, and if the
- * line states a price, it must be the approved one. null means it fits.
+ * Every price written in the line: "USD 2500", "$250", "250 EUR", and any
+ * other currency in capitals ("CAD 2500"). Hours are not a price, and a
+ * lowercase word before a number ("for 250") is not a currency.
+ */
+export function statedPrices(text: string): Price[] {
+  const out: Price[] = [];
+  for (const m of text.matchAll(PRICES)) {
+    const [, codeA, amountA, amountB, codeB, symbol, amountC] = m;
+    const code = codeA ?? codeB;
+    let currency: string;
+    if (code) {
+      if (!KNOWN_CODES.has(code.toUpperCase()) && code !== code.toUpperCase()) continue;
+      currency = code.toUpperCase();
+    } else {
+      currency = CURRENCY[symbol!]!;
+    }
+    out.push({ currency, amount: Number((amountA ?? amountB ?? amountC)!.replace(/,/g, "")) });
+  }
+  return out;
+}
+
+/** The first price written in the line, or null. */
+export function statedPrice(text: string): Price | null {
+  return statedPrices(text)[0] ?? null;
+}
+
+const RECURRING =
+  /\b(?:per|a|an|each|every)\s+(?:hour|day|week|month|quarter|year)s?\b|\b(?:hourly|daily|weekly|monthly|quarterly|yearly|annually|annual)\b|\/\s*(?:h|hr|hour|day|wk|week|mo|month|qtr|quarter|yr|year)\b/i;
+
+/** Words that make a price recur ("per month", "monthly", "/mo"), or null. */
+export function recurringTerms(text: string): string | null {
+  return RECURRING.exec(text)?.[0] ?? null;
+}
+
+export type Misfit =
+  | { kind: "work" }
+  | { kind: "price"; stated: Price }
+  | { kind: "prices"; prices: Price[] }
+  | { kind: "recurring"; terms: string };
+
+/**
+ * Whether an approval fits a line: it must name the line's work; if the line
+ * states a price, it must be exactly one price, the approved one; and the line
+ * must not make it recur (the client approved an amount, not a subscription).
+ * null means it fits.
  */
 export function approvalMisfit(
   lineText: string,
   approval: { work: string; amount: number; currency: string },
-): { kind: "work" } | { kind: "price"; stated: { currency: string; amount: number } } | null {
+): Misfit | null {
   if (!coversWork(approval.work, lineText)) return { kind: "work" };
-  const stated = statedPrice(lineText);
+  const prices = statedPrices(lineText);
+  if (prices.length > 1) return { kind: "prices", prices };
+  const stated = prices[0];
   if (stated && (stated.currency !== approval.currency || stated.amount !== approval.amount)) {
     return { kind: "price", stated };
   }
+  const terms = recurringTerms(lineText);
+  if (terms) return { kind: "recurring", terms };
   return null;
 }

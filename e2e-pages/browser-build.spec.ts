@@ -84,3 +84,10 @@ test("the hosted build never charges other work on the listing-editing approval"
     await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
   }
 });
+
+test("the hosted build asks to split a line that bundles new work with promised work", async ({ page }) => {
+  await page.getByTestId("try-text").fill("Adjust Design v4 spacing and build a new booking system");
+  await page.getByTestId("try-check").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await expect(page.getByTestId("try-result")).toContainText("This line holds more than one piece of work");
+});

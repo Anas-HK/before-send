@@ -54,7 +54,13 @@ export function decide(b: EvidenceBundle): Verdict {
   if (resolution.kind !== "one") {
     let question: string;
     const names = resolution.candidates.map((c) => c.deliverableName);
-    if (resolution.kind === "unlinked") {
+    if (resolution.kind === "several") {
+      rules.push("R1-several-tasks");
+      const parts = resolution.tasks.map(
+        (t) => `${quoted(t.text)} (${t.item ?? "no item in the project history"})`,
+      );
+      question = `This line holds more than one piece of work: ${parts.join(" and ")}. Split it into separate lines, so each is checked on its own?`;
+    } else if (resolution.kind === "unlinked") {
       rules.push("R1-unlinked-name");
       question = names[0]
         ? `Is ${quoted(resolution.phrase)} the same item as ${names[0]}?`
@@ -220,19 +226,25 @@ export function decide(b: EvidenceBundle): Verdict {
       return m ? [{ approval: a, ...m }] : [];
     });
     const pending = b.approvals.find((a) => a.state === "pending" || a.at > b.asOf);
+    // A priced change the client accepted is charged through the same door as
+    // any other new work: an approval that fits the line and has not paid for
+    // another line. (The change order alone names neither the work nor the
+    // amount precisely enough to check the line against.)
     if (verdict === "NONE_FOUND" && policy) {
       rules.push("A1-policy");
       authorised = { kind: "POLICY", ref: policy.id };
       status = "FOUND";
-    } else if (verdict === "PRICED") {
-      // The client accepted a priced change order: that acceptance is the price approval.
-      rules.push("A2-price-approved");
-      authorised = { kind: "PRICE_APPROVED", ref: supporting[0]!.commitmentId };
     } else if (approved) {
       rules.push("A2-price-approved");
       authorised = { kind: "PRICE_APPROVED", ref: approved.id, approval: approved };
     } else if (misfits.length > 0) {
-      const RULE = { work: "A5-approval-other-work", price: "A5-approval-other-price", used: "A5-approval-used" } as const;
+      const RULE = {
+        work: "A5-approval-other-work",
+        price: "A5-approval-other-price",
+        prices: "A5-approval-other-price",
+        recurring: "A5-approval-other-terms",
+        used: "A5-approval-used",
+      } as const;
       rules.push(RULE[misfits[0]!.kind]);
       authorised = { kind: "APPROVAL_MISMATCH", ref: misfits[0]!.approval.id, misfit: misfits[0]! };
     } else if (pending) {
@@ -258,15 +270,23 @@ export function decide(b: EvidenceBundle): Verdict {
 
   if (recommendation === "ASK" && !question) {
     const misfit = authorised.misfit;
-    if (verdict === "NEW_WORK_AFFIRMED" && misfit) {
+    const newWork = verdict === "NEW_WORK_AFFIRMED" || verdict === "PRICED";
+    if (newWork && misfit) {
       const a = misfit.approval;
       const approvedFor = `The client approved ${a.currency} ${a.amount} for ${quoted(a.work)}${a.messageId ? ` (${a.messageId})` : ""}`;
+      const money = (p: { currency: string; amount: number }) => `${p.currency} ${p.amount}`;
       question =
         misfit.kind === "used"
           ? `The client's ${a.currency} ${a.amount} approval for ${quoted(a.work)}${a.messageId ? ` (${a.messageId})` : ""} already covers line ${misfit.usedBy} of this quote. Is this more work the client must approve?`
           : misfit.kind === "price" && misfit.stated
-            ? `${approvedFor}, but this line says ${misfit.stated.currency} ${misfit.stated.amount}. Which price stands?`
-            : `${approvedFor}. Does that cover ${quoted(line.text)}? If not, quote it first.`;
+            ? `${approvedFor}, but this line says ${money(misfit.stated)}. Which price stands?`
+            : misfit.kind === "prices" && misfit.prices
+              ? `${approvedFor}, but this line states more than one price (${misfit.prices.map(money).join(", ")}). Which price stands?`
+              : misfit.kind === "recurring" && misfit.terms
+                ? `${approvedFor}, but this line charges it ${quoted(misfit.terms)}. Did the client approve that?`
+                : `${approvedFor}. Does that cover ${quoted(line.text)}? If not, quote it first.`;
+    } else if (verdict === "PRICED") {
+      question = `The client accepted ${quoted(supporting[0]!.quote)}, but no approved price fits ${quoted(line.text)}. Has the client approved its price?`;
     } else if (verdict === "NEW_WORK_AFFIRMED" && authorised.kind === "PRICE_APPROVAL_PENDING") {
       question = `This is new work. Has the client approved the price for ${quoted(line.text)}?`;
     } else if (verdict === "NEW_WORK_AFFIRMED") {

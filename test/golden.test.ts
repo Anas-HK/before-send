@@ -114,6 +114,20 @@ describe("what-if: remove one link, all three lines re-checked, then rolled back
     expect(w.without.verdicts[0]!.question).toContain("never accepted");
   });
 
+  it("removing line 1's condition link keeps the stated condition: never 'unconditional' next to ASK", () => {
+    const w = whatIfCheck(rw, "Q-DEMO", "REQUIRES-C-DASH-FREE-COND-LIVE", { line: 1 });
+    expect(w.without.verdicts[0]!.recommendation).toBe("ASK");
+    expect(w.explanations[0]).not.toContain("unconditional promise");
+    expect(w.explanations[0]).toContain(`The 2026-07-12 message still says "Once it's live"`);
+  });
+
+  it("removing who wrote the launch message explains why the condition is no longer met", () => {
+    const w = whatIfCheck(rw, "Q-DEMO", "BY-M-0805", { line: 1 });
+    expect(w.without.verdicts[0]!.recommendation).toBe("ASK");
+    expect(w.explanations[0]).toContain("nothing shows who wrote M-0805, so it no longer shows that the agency launched the dashboard");
+    expect(w.explanations[0]).not.toContain("Rules before");
+  });
+
   it("the store is identical after every what-if", () => {
     expect(checkQuote(rw, "Q-DEMO").storeSha).toBe(RECORDED_SHA);
   });

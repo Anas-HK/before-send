@@ -85,7 +85,9 @@ export type Resolution =
   | { kind: "one"; deliverableId: string; deliverableName: string; via: AliasVia[] }
   | { kind: "ambiguous"; candidates: Candidate[] }
   | { kind: "unlinked"; phrase: string; aliasId: string; candidates: Candidate[] }
-  | { kind: "none"; candidates: Candidate[] };
+  | { kind: "none"; candidates: Candidate[] }
+  /** The line holds more than one piece of work, and they are not all about one item. */
+  | { kind: "several"; tasks: { text: string; item: string | null }[]; candidates: Candidate[] };
 
 export interface QuoteLineIn {
   id: string;
@@ -148,10 +150,17 @@ export type AuthorisedKind =
 /** An approval for the item that does not fit the line: other work, or another price. */
 export interface ApprovalMisfit {
   approval: ApprovalIn;
-  /** other work; another price; or already charged by an earlier line of the quote. */
-  kind: "work" | "price" | "used";
+  /**
+   * other work; another price; more than one price; a recurring price; or
+   * already charged by an earlier line of the quote.
+   */
+  kind: "work" | "price" | "prices" | "recurring" | "used";
   /** The price the line states, when it differs from the approved one. */
   stated?: { currency: string; amount: number };
+  /** Every price the line states, when it states more than one. */
+  prices?: { currency: string; amount: number }[];
+  /** The words that make the line's price recur ("per month"). */
+  terms?: string;
   /** The earlier line that already charges against this approval. */
   usedBy?: number;
 }

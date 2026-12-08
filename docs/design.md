@@ -22,6 +22,14 @@ in long words. "Apply the new dashboard design" is covered by the name "new dash
 
 The item's own text is never searched, so removing a name link really removes the route to it.
 
+A line can hold more than one piece of work. A verb that starts a piece of work ("build", "add",
+"create" and so on) after "and", "plus", "then", ";" or a comma begins a second piece; any other
+word continues the piece before it ("spacing and alignment on Design v4" is one piece). Each piece
+is resolved on its own, and the line is checked as one only when every piece is about the same
+item. Otherwise the answer is ASK, naming each piece and its item, because a promise or an approval
+for one piece would otherwise decide the others too ("Adjust Design v4 spacing and build a new
+booking system" is not covered by the July design-tweak promise).
+
 ## 2. What counts as evidence?
 
 Every commitment `ABOUT` the item, with the message or agreement clause it was quoted `FROM`. Its
@@ -61,7 +69,7 @@ accepted change on or before the quote date.
 
 | Rule | Remaining evidence | Committed | Answer |
 | --- | --- | --- | --- |
-| T1 | an accepted, priced change for this work | priced | CHARGE |
+| T1 | an accepted, priced change for this work | priced | CHARGE only with an approved price that fits the line |
 | T3 | a binding free promise and an accepted limit the line crosses | conflict | ASK which stands |
 | T4 | two binding messages of the same rank with opposite effects | conflict | ASK which stands |
 | T2 | a binding promise that the work is free or included | included | NO CHARGE |
@@ -75,14 +83,20 @@ Then authorisation, only for new work or nothing found: a standing policy that c
 approval for the same item that does not fit it (A5), a pending price, or an owner ruling.
 
 An approval fits a line when every word of the approved work appears in the line in some form
-("listing editing" fits "publish edits to the Google listing") and, if the line states a price, the
-price is the approved one. An approval that does not fit is never used to charge: the answer is ASK,
+("listing editing" fits "publish edits to the Google listing"); if the line states a price, it
+states exactly one, in the approved currency and amount (a price counts when it is written with a
+currency, including codes such as CAD that the checker has no symbol for); the line does not make
+the price recur ("per month", "monthly", "/mo"); and no earlier line of the same quote already
+charges against it (one approval pays once). A priced change the client accepted goes through the
+same check: it is charged only with a price approval that fits, never on the change order alone. An approval that does not fit is never used to charge: the answer is ASK,
 the question names the approval, and the page shows it for comparison ("Permanently delete the
 Google listing" against "listing editing"; "for USD 2500" against USD 250).
 
 **CHARGE** needs priced or affirmed new work, an approved price that fits the line, and a found
 status. A property test runs 2,000 random cases, including approvals for other work and lines that
-state another price, and checks that CHARGE never appears otherwise.
+state another price, another currency, two prices or a monthly price, and checks that every CHARGE
+has something the client accepted behind it and an approval that fits the line. It checks single
+decisions; what removing a fact does is measured separately, by the edge-removal experiment.
 
 ## 4. What-if
 

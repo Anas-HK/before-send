@@ -38,6 +38,10 @@ const NEIGHBOURHOOD = [
    WHERE a.at <= $asOf RETURN a, l, b`,
   `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d})
    MATCH (k)-[:REQUIRES]->(a:Condition)-[l:SATISFIED_BY|FAILED_BY]->(b:Message) WHERE b.at <= $asOf RETURN a, l, b`,
+  // Who wrote the message that settled a condition: only the side that can
+  // confirm a condition settles it, so this link decides too.
+  `MATCH (k:Commitment)-[:ABOUT]->(:Deliverable {id: $d})
+   MATCH (k)-[:REQUIRES]->(:Condition)-[:SATISFIED_BY|FAILED_BY]->(a:Message)-[l:BY]->(b) WHERE a.at <= $asOf RETURN a, l, b`,
   `MATCH (a:PriceApproval)-[l:FOR]->(b:Deliverable {id: $d})
    MATCH (a)-[:FROM]->(m:Message) WHERE m.at <= $asOf RETURN a, l, b`,
   `MATCH (a:PriceApproval)-[:FOR]->(:Deliverable {id: $d})

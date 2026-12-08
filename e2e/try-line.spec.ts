@@ -75,3 +75,13 @@ test("Reset demo also clears the line of your own", async ({ page }) => {
   await expect(page.getByTestId("try-text")).toHaveValue("");
   await expect(page.getByTestId("try-result")).toHaveCount(0);
 });
+
+test("a line that bundles new work with promised work is ASK, asking to split it, and says how it was checked", async ({ page }) => {
+  await page.getByTestId("try-text").fill("Adjust Design v4 spacing and build a new booking system");
+  await page.getByTestId("try-check").click();
+  await expect(page.getByTestId("verdict-try")).toHaveText("ASK");
+  await expect(page.getByTestId("try-result")).toContainText("This line holds more than one piece of work");
+  await expect(page.getByTestId("try-checked-as")).toHaveText("your line, checked as design tweak (as you chose)");
+  await page.getByTestId("try-result").click();
+  await expect(page.getByTestId("evidence")).toContainText("The line holds more than one piece of work");
+});

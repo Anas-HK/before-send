@@ -19,6 +19,8 @@ function matchSentence(v: Verdict): string {
     return `The line uses ${names.length > 1 ? `the names ${names.join(" and ")}` : `the name ${names[0]}`}, which the project history links to ${r.deliverableName}.`;
   }
   if (r.kind === "unlinked") return `The line uses the name "${r.phrase}", but nothing links that name to a deliverable.`;
+  if (r.kind === "several")
+    return `The line holds more than one piece of work (${r.tasks.map((t) => `"${t.text}"`).join(" and ")}), and they are not all about one item.`;
   if (r.kind === "ambiguous") return `The line could mean ${r.candidates.map((c) => c.deliverableName).join(" or ")}.`;
   return "No name in the project history matches this line.";
 }
