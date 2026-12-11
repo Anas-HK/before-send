@@ -7,6 +7,8 @@ Check every line of a quote against what you already promised the client, before
 **Try it in your browser: https://anas-hk.github.io/before-send/** (nothing to install: the same
 checker runs in the tab, on Relate compiled to WebAssembly).
 
+**Demo video (1:50):** https://www.youtube.com/watch?v=xLWKWEl8Wxk
+
 A small studio is about to send its October quote. Line 1 charges six hours for "the new dashboard
 design". Back in July, when the same dashboard was still called "Design v4", the owner wrote to the
 client: "tweaks to the final design are on us". Nobody is lying; the promise is three months back,
@@ -324,6 +326,10 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 - **Building it:** the code was written with Claude Code. The ordinary messages of the story were
   written with Claude. Codex was used for independent code review and regression testing. All
   people and companies in the data are fictional.
+- **The demo video** was scripted and recorded by an AI agent (Kiro) using Playwright on the live
+  demo, following my shot list. The narration is an AI voice, Ming-3.0-tts (inclusionAI, MIT), run
+  locally with audio.cpp. The agent shown is OpenAI Codex CLI, recorded live, calling the
+  before-send MCP tools `check_quote`, `search_project` and `check_line`.
 
 ## Third-party tools
 
@@ -339,6 +345,7 @@ folder, or add it with `claude mcp add --transport http before-send http://127.0
 | [Cytoscape.js](https://js.cytoscape.org/) | the evidence graph | MIT |
 | [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), [Source Serif 4](https://github.com/adobe-fonts/source-serif) | type, bundled through Fontsource | OFL-1.1, licence texts shipped in [web/dist/licenses](web/dist/licenses) |
 | [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/), [TypeScript](https://www.typescriptlang.org/) | tests and type checking | MIT, Apache-2.0, Apache-2.0 |
+| [Ming-3.0-tts](https://github.com/inclusionAI/Ming-3.0-tts), [audio.cpp](https://github.com/0xShug0/audio.cpp), [xterm.js](https://xtermjs.org/), [FFmpeg](https://ffmpeg.org/) | the demo video only (narration, terminal, encoding) | MIT, Apache-2.0, MIT, LGPL-2.1 |
 
 ## Troubleshooting
 

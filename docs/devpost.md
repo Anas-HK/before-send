@@ -16,6 +16,7 @@ LINKS
 
 Try it in your browser (nothing to install): https://anas-hk.github.io/before-send/
 Code: https://github.com/Anas-HK/before-send
+Demo video (1:50): https://www.youtube.com/watch?v=xLWKWEl8Wxk
 
 
 INSPIRATION
@@ -86,7 +87,7 @@ What a judge can do on the page:
 
 The same checker runs as a terminal command and as an MCP server with five tools (check_quote,
 check_line, explain_line, what_if_without, search_project), so an agent drafting a quote can ask it
-instead of guessing.
+instead of guessing. The video shows OpenAI Codex CLI, live, using three of them on one task.
 
 
 HOW IT USES RELATE, AND WHY
@@ -100,7 +101,9 @@ Mode: embedded and in-process, in two places, with the same engine code.
 - The browser (the GitHub Pages link): @relate/relate-wasm 1.5.0, in memory, loaded from the same
   committed graph. The page shows that the loaded graph has the committed store's hash, and a test
   checks that the browser engine gives the same answers, evidence, timeline, graphs and what-ifs as
-  the Node.js engine.
+  the Node.js engine. GitHub Pages only serves the files: the page downloads Relate compiled to
+  WebAssembly and the graph, and every answer, what-if and timeline step is computed by Cypher
+  queries in your tab. Nothing is precomputed and nothing is sent to a server.
 
 Why a graph: the answer to a quote line is a path, and every hop is a fact that can be wrong. A
 name leads to an item only through a dated NAMES link; a clause binds only while its agreement has
@@ -197,10 +200,15 @@ AI TOOLS USED
   claude-sonnet-5-5 from Anthropic. A judge logs in with claude auth login, or sets
   ANTHROPIC_API_KEY and passes --allow-api-key. The saved runs are in eval/runs, and npm run
   eval:score reproduces the results offline.
+- The demo video was scripted and recorded by an AI agent (Kiro) using Playwright on the live demo,
+  following my shot list. The narration is an AI voice, Ming-3.0-tts (inclusionAI, MIT), run
+  locally with audio.cpp. The agent shown is OpenAI Codex CLI, recorded live, calling the
+  before-send MCP tools check_quote, search_project and check_line.
 
 
 THIRD-PARTY TOOLS
 
 @relate/relate 1.5.0 and @relate/relate-wasm 1.5.0 (Apache-2.0), Express, the MCP TypeScript SDK,
 zod, tsx, React, Vite, Cytoscape.js (all MIT), Atkinson Hyperlegible and Source Serif 4 fonts
-(OFL-1.1), Vitest, Playwright and TypeScript for tests and type checking.
+(OFL-1.1), Vitest, Playwright and TypeScript for tests and type checking. Demo video: Ming-3.0-tts
+(MIT), audio.cpp (Apache-2.0), xterm.js (MIT), FFmpeg.
